@@ -35,10 +35,13 @@ tag=v$version
 sum=$(shasum -a 256 "$dmg" | cut -d' ' -f1)
 body=$(mktemp)
 {
-    [ -n "$notes" ] && cat "$notes" && echo
+    printf '%s\n\n' 'Omarchy on Mac is an unofficial macOS app based on Underlay.' \
+        'Underlay ベースの非公式 macOS アプリ'
+    if [ -n "$notes" ]; then
+        cat "$notes"
+        printf '\n\n'
+    fi
     cat <<NOTES
-Omarchy on Mac is an unofficial macOS app based on Underlay.
-
 **Install.** Open the image and drag Omarchy on Mac to Applications. macOS blocks
 the first launch; allow it with
 

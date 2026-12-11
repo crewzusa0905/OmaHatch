@@ -5,7 +5,8 @@
 <h1 align="center">Omarchy on Mac</h1>
 
 <p align="center">
-  An unofficial macOS app based on Underlay for running Omarchy on Apple silicon.
+  An unofficial macOS app based on Underlay.<br>
+  <span lang="ja">Underlay ベースの非公式 macOS アプリ</span>
 </p>
 
 ## How it works
