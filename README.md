@@ -11,6 +11,8 @@
 
 OmaHatch 0.1.0 includes Underlay 0.1.4 (upstream commit `fd8d84d`).
 
+![Omarchy running in an OmaHatch window on macOS, with btop and fastfetch open](site/media/omahatch-desktop.png)
+
 ## How it works
 
 OmaHatch runs the Omarchy desktop in a Linux virtual machine on
