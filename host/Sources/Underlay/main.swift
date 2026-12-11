@@ -337,8 +337,7 @@ final class App: NSObject, NSApplicationDelegate {
         if let t = trackpadSize { args += ["--touchpad", "\(t.width)x\(t.height)"] }
         let vmArgs = args + ["--control", control.path, "--display-service", display.name]
         if options.bundled {
-            // Unpacking the image on first run takes a while; the screen is
-            // already the guest's, black, meanwhile.
+            // Prepare the disk off the main thread while the boot indicator is visible.
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 do {
                     try Bundled.prepareDisk()
@@ -742,7 +741,11 @@ final class App: NSObject, NSApplicationDelegate {
     /// The guest reset itself: start it again in the same windows.
     func reboot() {
         NSLog("Omarchy: the guest rebooted")
-        windows.values.forEach { $0.view.setCursor(nil); $0.view.overlay.set(image: nil) }
+        for window in windows.values {
+            window.view.setCursor(nil)
+            window.view.overlay.set(image: nil)
+            window.view.showBootIndicator()
+        }
         if network?.isRunning == true { network?.terminate() }
         network = nil
         boot()

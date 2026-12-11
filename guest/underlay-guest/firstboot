@@ -28,11 +28,6 @@ if [[ ! -f $pending ]] && awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { 
     exit 0
 fi
 
-# firstboot owns tty1 and conflicts with plymouth-quit.service. Release
-# the splash here so greetd's plymouth-quit-wait dependency can finish.
-if command -v plymouth >/dev/null && timeout 2s plymouth --ping; then
-    timeout 5s plymouth quit || true
-fi
 
 if [[ -f $pending ]]; then
     finish_desktop

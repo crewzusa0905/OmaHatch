@@ -1,6 +1,28 @@
 // One full-screen window per display, showing one scanout and taking the
 // input meant for it.
 import AppKit
+import SwiftUI
+
+private struct BootIndicator: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Mark(size: 84)
+                .phaseAnimator([false, true]) { logo, dim in
+                    logo.opacity(dim && !reduceMotion ? 0.5 : 1)
+                } animation: { _ in reduceMotion ? nil : .easeInOut(duration: 1) }
+                .accessibilityHidden(true)
+            Text("Starting Omarchy…").foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Brand.ink)
+    }
+}
+
+private final class BootOverlay: NSHostingView<BootIndicator> {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
 
 final class ScreenView: NSView {
     let input: InputTranslator
@@ -39,6 +61,21 @@ final class ScreenView: NSView {
         // (a palm, a thumb waiting to click) macOS keeps to itself.
         allowedTouchTypes = [.indirect]
         wantsRestingTouches = false
+        showBootIndicator()
+    }
+
+    private weak var bootOverlay: BootOverlay?
+
+    func showBootIndicator() {
+        bootOverlay?.removeFromSuperview()
+        let indicator = BootOverlay(rootView: BootIndicator())
+        indicator.frame = bounds
+        indicator.autoresizingMask = [.width, .height]
+        addSubview(indicator)
+        bootOverlay = indicator
+        tiles.whenNextFrameIsShown { [weak indicator] in
+            DispatchQueue.main.async { indicator?.removeFromSuperview() }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }

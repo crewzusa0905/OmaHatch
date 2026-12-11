@@ -3,7 +3,7 @@ Description=Make the first user account
 ConditionPathExists=!/var/lib/underlay/user-created
 After=systemd-vconsole-setup.service systemd-user-sessions.service
 Before=getty@tty1.service display-manager.service greetd.service
-Conflicts=plymouth-quit.service
+After=plymouth-quit.service
 
 [Service]
 Type=oneshot

@@ -9,6 +9,12 @@ import IOSurface
 import QuartzCore
 
 final class Tiles {
+    private var nextFrame: (() -> Void)?
+
+    func whenNextFrameIsShown(_ action: @escaping () -> Void) {
+        locked { nextFrame = action }
+    }
+
     /// Tile side, in scanout pixels.
     static let side = 256
 
@@ -108,6 +114,8 @@ final class Tiles {
                 tiles.indices.forEach(set)
                 anchor = index
             }
+            nextFrame?()
+            nextFrame = nil
         }
     }
 
