@@ -11,6 +11,7 @@ import hashlib
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import time
@@ -27,8 +28,19 @@ FIELDS = [
 
 
 def pkginfo(path):
-    with tarfile.open(path) as t:
-        text = t.extractfile(".PKGINFO").read().decode()
+    try:
+        with tarfile.open(path) as t:
+            text = t.extractfile(".PKGINFO").read().decode()
+    except tarfile.ReadError:
+        if not path.endswith(".zst"):
+            raise
+        raw = subprocess.run(
+            ["zstd", "-dc", path],
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as t:
+            text = t.extractfile(".PKGINFO").read().decode()
     info = {}
     for line in text.splitlines():
         if line.startswith("#") or " = " not in line:

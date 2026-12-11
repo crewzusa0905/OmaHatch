@@ -1,4 +1,6 @@
 /target
+/.build/
+__pycache__/
 # Notes, reports, baselines and raw results from one machine. Not part of
 # the repository.
 /local/

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Publishes target/OmaHatch.dmg as a GitHub release of the commit it was
-# built from.
+# Publishes target/OmaHatch.dmg (and OmaHatch.dmg.sha256) as a GitHub release
+# of the commit it was built from.
 #
 #   dist/release.sh [-n NOTES.md] [-d]
 #
@@ -33,7 +33,11 @@ head=$(git rev-parse --short HEAD)
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 tag=v$version
 sum=$(shasum -a 256 "$dmg" | cut -d' ' -f1)
-body=$(mktemp)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+body="$tmp/notes.md"
+shafile="$tmp/OmaHatch.dmg.sha256"
+printf '%s  %s\n' "$sum" "$(basename "$dmg")" > "$shafile"
 {
     printf '%s\n\n' 'OmaHatch — Run the Omarchy desktop on your Mac.' 'An unofficial macOS app based on Underlay.' \
         'Mac で Omarchy を動かす、Underlay ベースの非公式アプリ'
@@ -48,7 +52,8 @@ the first launch; allow it with
     xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"
 
 or under System Settings, Privacy & Security, Open Anyway. Apple silicon,
-macOS 26 or later.
+macOS 26 or later. On first launch, OmaHatch downloads and builds a fresh
+Omarchy system from official repositories.
 
 \`OmaHatch.dmg\` sha256 \`$sum\`, built from $head.
 NOTES
@@ -57,6 +62,5 @@ NOTES
 # release at a commit, GitHub refuses a workflow's token whenever that
 # commit's workflows are not the default branch's.
 if [ -n "${GITHUB_ACTIONS:-}" ]; then at=(--verify-tag); else at=(--target "$(git rev-parse HEAD)"); fi
-gh release create "$tag" "$dmg" "${at[@]}" --title "OmaHatch $version" \
+gh release create "$tag" "$dmg" "$shafile" "${at[@]}" --title "OmaHatch $version" \
     --notes-file "$body" $kind
-rm -f "$body"

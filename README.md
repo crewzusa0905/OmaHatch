@@ -73,11 +73,17 @@ host and guest components.
 
 ## Installation
 
-1. Build `OmaHatch.dmg` using the instructions below.
-2. Drag OmaHatch to the Applications folder and open it.
-3. On the first launch, open System Settings, go to Privacy & Security and
-   choose Open Anyway.
-4. Follow the first-run window. Setup prepares the bundled guest or downloads the Omarchy system when using the installer build.
+1. Download `OmaHatch.dmg` from [GitHub Releases](https://github.com/crewzusa0905/underlay/releases)
+   (or build it from source using the instructions below).
+2. Open the image and drag **OmaHatch** to the Applications folder.
+3. macOS blocks the first launch of an ad-hoc signed app. Allow it with:
+
+   ```sh
+   xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"
+   ```
+
+   or under **System Settings → Privacy & Security → Open Anyway**.
+4. Open OmaHatch and follow the first-run window. Setup downloads and builds a fresh Omarchy system from official repositories.
 
 ## Usage
 
@@ -141,5 +147,5 @@ licences: `patches/libkrun` is Apache-2.0, `patches/mesa` and
 `patches/virglrenderer` are MIT, and the kernel patches in `guest/kernel`
 are GPL-2.0.
 
-This Mac app is an independent port based on Underlay. It is not affiliated with Arch Linux,
-Arch Linux ARM or Apple.
+This Mac app is an unofficial port based on [Underlay](https://github.com/seg6/underlay).
+It is not affiliated with Omarchy, Underlay, Arch Linux, Arch Linux ARM or Apple.

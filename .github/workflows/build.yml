@@ -148,8 +148,10 @@ jobs:
         run: |
           hdiutil attach -nobrowse -readonly -mountpoint "$PWD/target/mnt" "target/OmaHatch.dmg"
           cd "target/mnt/OmaHatch.app/Contents"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist)" = "io.github.crewzusa0905.omahatch"
           test -s Resources/builder/customize.sh
           test -s Resources/builder/image.conf
+          test ! -e Resources/disk.img.lzfse
           fail=0
           for f in Frameworks/*.dylib Helpers/* MacOS/OmaHatch; do
             [ -L "$f" ] && continue

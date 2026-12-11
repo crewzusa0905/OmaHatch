@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
 authors = ["null"]
-repository = "https://github.com/seg6/underlay"
+repository = "https://github.com/crewzusa0905/underlay"
 # Everything ships inside the app or the guest image. Nothing goes to crates.io.
 publish = false
 
