@@ -1,4 +1,4 @@
-// Render the square symbol from https://omarchy.org/brand/omarchy-logo.svg
+// Render the OmaHatch mark
 // at each macOS icon size, keeping a transparent margin around the mark.
 import AppKit
 

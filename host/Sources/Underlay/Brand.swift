@@ -1,4 +1,4 @@
-// Shared interface colours and bundled Omarchy artwork.
+// Shared interface colours and bundled OmaHatch artwork.
 import AppKit
 import SwiftUI
 
@@ -24,7 +24,7 @@ enum Brand {
         Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap { NSImage(contentsOf: $0) }
     }
 
-    /// The mark for the menu bar, as a template image: Omarchy’s symbol from
+    /// The mark for the menu bar, as a template image: OmaHatch’s symbol from
     /// the bundle, or the two sheets, the upper one solid and the lower
     /// one an outline.
     static func menuBarImage() -> NSImage {

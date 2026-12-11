@@ -94,7 +94,7 @@ extension App: NSMenuDelegate {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Open \(m.name)?"
-        alert.informativeText = "\(Machines.current.name) shuts down first, then Omarchy on Mac opens again on \(m.name)."
+        alert.informativeText = "\(Machines.current.name) shuts down first, then OmaHatch opens again on \(m.name)."
         alert.addButton(withTitle: "Open")
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { open(machine: m) }
@@ -134,16 +134,16 @@ extension App: NSMenuDelegate {
         guard on else { NSApp.mainMenu = nil; return }
         let main = NSMenu()
         let app = NSMenu()
-        app.addItem(withTitle: "About Omarchy on Mac", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: "About OmaHatch", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         if guest {
             app.addItem(.separator())
             app.addItem(withTitle: "Settings…", action: #selector(menuSettings), keyEquivalent: ",").target = self
             app.addItem(withTitle: "Go to Linux", action: #selector(menuGoToLinux), keyEquivalent: "").target = self
         }
         app.addItem(.separator())
-        app.addItem(withTitle: guest ? "Shut Down Linux and Quit" : "Quit Omarchy on Mac",
+        app.addItem(withTitle: guest ? "Shut Down Linux and Quit" : "Quit OmaHatch",
                     action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        main.addItem(withTitle: "Omarchy on Mac", action: nil, keyEquivalent: "").submenu = app
+        main.addItem(withTitle: "OmaHatch", action: nil, keyEquivalent: "").submenu = app
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
         edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")

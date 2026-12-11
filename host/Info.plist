@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>io.github.seg6.underlay</string>
-    <key>CFBundleName</key><string>Omarchy on Mac</string>
+    <key>CFBundleName</key><string>OmaHatch</string>
     <key>NSMicrophoneUsageDescription</key><string>Linux apps that record sound get the microphone while they record.</string>
 </dict>
 </plist>

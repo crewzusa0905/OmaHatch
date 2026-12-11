@@ -81,7 +81,7 @@ struct Options {
             return o
         }
         if o.underlayd.isEmpty {
-            FileHandle.standardError.write("usage: Omarchy --underlayd PATH [--windowed|--fullscreen] -- [underlayd arguments]\n".data(using: .utf8)!)
+            FileHandle.standardError.write("usage: OmaHatch --underlayd PATH [--windowed|--fullscreen] -- [underlayd arguments]\n".data(using: .utf8)!)
             exit(2)
         }
         return o
@@ -561,7 +561,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     var windowTitle: String {
-        options.bundled ? Machines.current.name : "Omarchy on Mac"
+        options.bundled ? Machines.current.name : "OmaHatch"
     }
 
     func toggleWindowed() {
@@ -767,7 +767,7 @@ final class App: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let alert = NSAlert()
             alert.messageText = "The guest is already running"
-            alert.informativeText = "Another program is using the guest's disk. Quit it, then open Omarchy on Mac again."
+            alert.informativeText = "Another program is using the guest's disk. Quit it, then open OmaHatch again."
             alert.runModal()
         }
         vmGone()

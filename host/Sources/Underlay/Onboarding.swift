@@ -152,7 +152,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 500),
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
-        window.title = "Omarchy on Mac"
+        window.title = "OmaHatch"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -339,8 +339,8 @@ private struct Welcome: View {
     var body: some View {
         VStack(spacing: 0) {
             Mark(size: 112)
-            Text("Omarchy on Mac").font(.system(size: 28, weight: .semibold)).padding(.top, 18)
-            Text("An unofficial macOS app based on Underlay.")
+            Text("OmaHatch").font(.system(size: 28, weight: .semibold)).padding(.top, 18)
+            Text("Run the Omarchy desktop on your Mac.\nAn unofficial macOS app based on Underlay.")
                 .font(.system(size: 14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3)
                 .padding(.top, 8)
             Text("A few questions first. Nothing of your Mac's is shared unless you say so.")
@@ -419,7 +419,7 @@ private struct PermissionsPage: View {
             if model.askedKeys && !model.keysAllowed {
                 VStack(alignment: .leading, spacing: 5) {
                     step(1, "In the question macOS shows, choose Open System Settings.")
-                    step(2, "Turn on the switch beside Omarchy on Mac. It is off, even if it was on for an earlier copy.")
+                    step(2, "Turn on the switch beside OmaHatch. It is off, even if it was on for an earlier copy.")
                     step(3, "Come back. This page notices by itself.")
                 }
                 .padding(.horizontal, 14).padding(.bottom, 14)
@@ -516,7 +516,7 @@ private struct Keys: View {
     }
 
     var body: some View {
-        Heading("Keys", "Every key goes to Linux, ⌘Q too. These stay with Omarchy on Mac. Hold ⌃⌥⌘ and it shows them.")
+        Heading("Keys", "Every key goes to Linux, ⌘Q too. These stay with OmaHatch. Hold ⌃⌥⌘ and it shows them.")
         Rows {
             row("H", "macOS, and back")
             Hairline()

@@ -2,18 +2,18 @@
   <img src="site/media/icon.png" width="128" alt="">
 </p>
 
-<h1 align="center">Omarchy on Mac</h1>
+<h1 align="center">OmaHatch — Run the Omarchy desktop on your Mac.</h1>
 
 <p align="center">
   An unofficial macOS app based on Underlay.<br>
-  <span lang="ja">Underlay ベースの非公式 macOS アプリ</span>
+  <span lang="ja">Mac で Omarchy を動かす、Underlay ベースの非公式アプリ</span>
 </p>
 
-Omarchy on Mac 0.1.0 includes Underlay 0.1.4 (upstream commit `fd8d84d`).
+OmaHatch 0.1.0 includes Underlay 0.1.4 (upstream commit `fd8d84d`).
 
 ## How it works
 
-Omarchy on Mac runs the Omarchy desktop in a Linux virtual machine on
+OmaHatch runs the Omarchy desktop in a Linux virtual machine on
 Apple silicon. macOS keeps running and presents the Linux desktop in
 a window or full screen.
 
@@ -21,7 +21,7 @@ a window or full screen.
 macOS app  ↔  Underlay virtual machine  ↔  Omarchy on Arch Linux ARM
 ```
 
-- **Omarchy on Mac** is the macOS app you open. It manages your virtual
+- **OmaHatch** is the macOS app you open. It manages your virtual
   machines, presents the desktop, and passes keyboard and trackpad input
   to Linux.
 - **Underlay** provides the virtualization engine. It connects the guest to
@@ -36,13 +36,13 @@ settings and files are stored. You can share selected Mac folders and
 switch back to macOS with **Control–Option–Command–H**.
 
 Use `omarchy update` inside the VM to update the Linux desktop and its
-packages. Updates to Omarchy on Mac and its Underlay engine arrive in
+packages. Updates to OmaHatch and its Underlay engine arrive in
 a new macOS app build. See [Architecture](docs/architecture.md) for the
 host and guest components.
 
 ## Features
 
-| Area | What Omarchy on Mac provides |
+| Area | What OmaHatch provides |
 |---|---|
 | Display | A Wayland desktop at the panel's native resolution and 120 Hz, paced by the Mac's vsync. External displays are supported. |
 | Graphics | Vulkan 1.4 on the Mac's GPU through Venus and KosmicKrisp, and OpenGL 4.6 through Zink. |
@@ -71,21 +71,21 @@ host and guest components.
 
 ## Installation
 
-1. Build `Omarchy on Mac.dmg` using the instructions below.
-2. Drag Omarchy on Mac to the Applications folder and open it.
+1. Build `OmaHatch.dmg` using the instructions below.
+2. Drag OmaHatch to the Applications folder and open it.
 3. On the first launch, open System Settings, go to Privacy & Security and
    choose Open Anyway.
 4. Follow the first-run window. Setup prepares the bundled guest or downloads the Omarchy system when using the installer build.
 
 ## Usage
 
-Every key goes to Linux. Omarchy on Mac reserves a small set of chords that use
+Every key goes to Linux. OmaHatch reserves a small set of chords that use
 Control-Option-Command:
 
 | Shortcut | Action |
 |---|---|
-| ⌃⌥⌘H | Switch to macOS. Open Omarchy on Mac again to return to Linux. |
-| ⌃⌥⌘, | Open Omarchy on Mac settings |
+| ⌃⌥⌘H | Switch to macOS. Open OmaHatch again to return to Linux. |
+| ⌃⌥⌘, | Open OmaHatch settings |
 | ⌃⌥⌘S | Suspend Linux and switch to macOS |
 | ⌃⌥⌘R | Restart Linux |
 | ⌃⌥⌘Q | Shut Linux down and quit |

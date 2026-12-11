@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes target/Omarchy on Mac.dmg as a GitHub release of the commit it was
+# Publishes target/OmaHatch.dmg as a GitHub release of the commit it was
 # built from.
 #
 #   dist/release.sh [-n NOTES.md] [-d]
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
         *) echo "usage: release.sh [-n NOTES.md] [-d]" >&2; exit 2 ;;
     esac
 done
-dmg="target/Omarchy on Mac.dmg"
+dmg="target/OmaHatch.dmg"
 [ -f "$dmg" ] || { echo "no $dmg: run dist/bundle.sh and dist/dmg.sh" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "the tree has changes" >&2; exit 1; }
 # A workflow's checkout is of a commit that was pushed.
@@ -35,28 +35,28 @@ tag=v$version
 sum=$(shasum -a 256 "$dmg" | cut -d' ' -f1)
 body=$(mktemp)
 {
-    printf '%s\n\n' 'Omarchy on Mac is an unofficial macOS app based on Underlay.' \
-        'Underlay ベースの非公式 macOS アプリ'
+    printf '%s\n\n' 'OmaHatch — Run the Omarchy desktop on your Mac.' 'An unofficial macOS app based on Underlay.' \
+        'Mac で Omarchy を動かす、Underlay ベースの非公式アプリ'
     if [ -n "$notes" ]; then
         cat "$notes"
         printf '\n\n'
     fi
     cat <<NOTES
-**Install.** Open the image and drag Omarchy on Mac to Applications. macOS blocks
+**Install.** Open the image and drag OmaHatch to Applications. macOS blocks
 the first launch; allow it with
 
-    xattr -dr com.apple.quarantine "/Applications/Omarchy on Mac.app"
+    xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"
 
 or under System Settings, Privacy & Security, Open Anyway. Apple silicon,
 macOS 26 or later.
 
-\`Omarchy on Mac.dmg\` sha256 \`$sum\`, built from $head.
+\`OmaHatch.dmg\` sha256 \`$sum\`, built from $head.
 NOTES
 } > "$body"
 # A workflow builds a tag that exists, and names it: asked to place the
 # release at a commit, GitHub refuses a workflow's token whenever that
 # commit's workflows are not the default branch's.
 if [ -n "${GITHUB_ACTIONS:-}" ]; then at=(--verify-tag); else at=(--target "$(git rev-parse HEAD)"); fi
-gh release create "$tag" "$dmg" "${at[@]}" --title "Omarchy on Mac $version" \
+gh release create "$tag" "$dmg" "${at[@]}" --title "OmaHatch $version" \
     --notes-file "$body" $kind
 rm -f "$body"

@@ -33,7 +33,7 @@ Underlay consists of three parts.
 ```mermaid
 flowchart LR
     subgraph macOS
-        app["Omarchy on Mac.app<br/>windows, input, settings"]
+        app["OmaHatch.app<br/>windows, input, settings"]
         vmm["underlayd<br/>libkrun, virglrenderer, KosmicKrisp"]
         net["gvproxy<br/>user-mode networking"]
     end
