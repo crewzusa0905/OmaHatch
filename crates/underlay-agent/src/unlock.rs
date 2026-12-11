@@ -18,7 +18,11 @@
 //! for both keys, shrinks the filesystem by the room the header needs and
 //! encrypts in place (`cryptsetup reencrypt --encrypt`), which picks up
 //! where it stopped if the machine is switched off in the middle. If it
-//! cannot begin, the machine starts as it was, unencrypted.
+//! cannot begin, the machine starts as it was, unencrypted. LUKS2 adds no
+//! key to a volume while it is being encrypted, so one switched off in
+//! the middle is finished with the Mac's key alone; the start that
+//! finishes it asks the host for the passphrase (`passphrase`) and adds
+//! it then.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -153,16 +157,81 @@ fn open(device: &Path, name: &str, discards: bool, key: &[u8]) -> bool {
     with_key("cryptsetup", &args, key, None)
 }
 
+/// How many key slots a `luksDump` shows. The one a reencryption keeps
+/// for itself is not a key and is not counted.
+fn keyslots(dump: &str) -> usize {
+    let Some(from) = dump.find("\nKeyslots:") else { return 0 };
+    dump[from + 1..]
+        .lines()
+        .skip(1)
+        .take_while(|l| l.is_empty() || l.starts_with(char::is_whitespace))
+        .filter(|l| l.trim_start().split_once(": ").is_some_and(|(n, kind)| n.parse::<u8>().is_ok() && kind.starts_with("luks2")))
+        .count()
+}
+
+/// Adds `new` as a key of the volume, by way of `key`.
+fn add_key(device: &Path, key: &[u8], new: &[u8]) -> bool {
+    let dir = PathBuf::from("/run/underlay-keys");
+    let _ = std::fs::create_dir_all(&dir);
+    let (k1, k2) = (dir.join("1"), dir.join("2"));
+    let written = std::fs::write(&k1, key).and_then(|()| std::fs::write(&k2, new));
+    let added = written.is_ok()
+        && Command::new("cryptsetup")
+            .args(["luksAddKey", "--batch-mode", "--key-file"])
+            .arg(&k1)
+            .arg(device)
+            .arg(&k2)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+    let _ = std::fs::remove_dir_all(&dir);
+    added
+}
+
+/// A volume whose encryption was finished at a later start than the one
+/// it began at has the Mac's key and no passphrase: LUKS2 adds no key to
+/// a volume while it is being encrypted, and the passphrase given for it
+/// was the first start's. The host is asked for one now, `key` (the
+/// Mac's) adding it. True if the volume has a passphrase after.
+fn give_passphrase(uuid: &str, device: &Path, key: &[u8]) -> bool {
+    let Some(dump) = run("cryptsetup", &["luksDump", &device.to_string_lossy()]) else { return true };
+    if dump.contains("online-reencrypt") || keyslots(&dump) != 1 {
+        return true;
+    }
+    say("this disk has no passphrase yet; asking the Mac for one");
+    let Some(passphrase) = ask(&format!("passphrase {uuid}")).into_iter().next() else {
+        say("no passphrase was given; only the Mac's key opens this disk until one is");
+        return false;
+    };
+    let added = add_key(device, key, &passphrase);
+    if !added {
+        say("the passphrase could not be added; only the Mac's key opens this disk until it is");
+    }
+    added
+}
+
+/// Goes on with an encryption begun at an earlier start. Switched off in
+/// the middle of a step, the volume has that step put right first
+/// (`repair`); `open` would too, leaving the rest to the next start.
+fn go_on(uuid: &str, device: &Path, key: &[u8]) -> bool {
+    let d = device.to_string_lossy();
+    let resume =
+        || with_key("cryptsetup", &["reencrypt", "--resume-only", "--key-file=-", "--progress-frequency", "1", "--progress-json", &d], key, Some(uuid));
+    resume() || (with_key("cryptsetup", &["repair", "--batch-mode", "--key-file=-", &d], key, None) && resume())
+}
+
 /// Asks the host until a key opens the volume or it has none to give.
 fn unlock(uuid: &str, device: &Path, name: &str, discards: bool) -> bool {
     for attempt in 1..=5 {
         let Some(key) = ask(&format!("unlock {uuid} {attempt}")).into_iter().next() else { return false };
         if unfinished(device) {
             say("going on with the encryption that was begun");
-            let d = device.to_string_lossy();
-            with_key("cryptsetup", &["reencrypt", "--resume-only", "--key-file=-", "--progress-frequency", "1", "--progress-json", &d], &key, Some(uuid));
+            go_on(uuid, device, &key);
         }
         if open(device, name, discards, &key) {
+            // Without one, it is asked for again at the next start.
+            give_passphrase(uuid, device, &key);
             tell(&format!("opened {uuid}"));
             return true;
         }
@@ -217,26 +286,19 @@ fn encrypt(uuid: &str, plain: &Path, name: &str, discards: bool) -> bool {
         let _ = run("resize2fs", &[&dev]);
         return false;
     }
-    if !begun {
-        say("the encryption stopped part way; it goes on at the next start");
-    }
-    // The passphrase's slot, by way of the first key.
-    let dir = PathBuf::from("/run/underlay-keys");
-    let _ = std::fs::create_dir_all(&dir);
-    let (k1, k2) = (dir.join("1"), dir.join("2"));
-    let written = std::fs::write(&k1, key).and_then(|()| std::fs::write(&k2, passphrase));
-    let added = written.is_ok()
-        && Command::new("cryptsetup")
-            .args(["luksAddKey", "--batch-mode", "--key-file"])
-            .arg(&k1)
-            .arg(&*dev)
-            .arg(&k2)
-            .status()
-            .is_ok_and(|s| s.success());
-    let _ = std::fs::remove_dir_all(&dir);
-    if !added {
-        say("the passphrase could not be added; only the Mac's key opens this disk until it is");
-    }
+    // The passphrase's slot, by way of the first key. LUKS2 adds none
+    // while the volume is still being encrypted: the start that finishes
+    // it asks for the passphrase then (`give_passphrase`).
+    let added = if begun && !unfinished(plain) {
+        let added = add_key(plain, key, passphrase);
+        if !added {
+            say("the passphrase could not be added; only the Mac's key opens this disk until it is");
+        }
+        added
+    } else {
+        say("the encryption stopped part way; it goes on at the next start, which asks for the passphrase");
+        false
+    };
     let opened = open(plain, name, discards, key);
     tell(&format!("{} {uuid}", if opened && added { "encrypted" } else { "failed" }));
     opened
@@ -416,6 +478,23 @@ mod tests {
              underlay_plain=PARTUUID=66666666-7777-8888-9999-000000000000 ro console=hvc0 quiet TERM=dumb"
         );
         assert_eq!(options(&o, "11111111-2222-3333-4444-555555555555", "66666666-7777-8888-9999-000000000000"), o);
+    }
+
+    /// `luksDump`'s slots (cryptsetup 2.7), trimmed: while being
+    /// encrypted, once finished at a later start, and with the passphrase.
+    const MID: &str = "LUKS header information\nVersion:       \t2\nRequirements:\tonline-reencrypt-v3\n\nData segments:\n  0: crypt\n\nKeyslots:\n  0: luks2 (unbound)\n\tKey:        512 bits\n\tDigest ID:  0\n  1: reencrypt (unbound)\n\tKey:        8 bits\n\tMode:       encrypt\n\tDigest ID:  1\nTokens:\nDigests:\n  0: pbkdf2\n  1: pbkdf2\n";
+    const ONE: &str = "LUKS header information\nVersion:       \t2\n\nKeyslots:\n  0: luks2\n\tKey:        512 bits\n\tSalt:       91 aa 46 d1 15 7e 43 e0 40 72 5b 4e 9b 3a f0 af \n\t            98 2a 5e 17 fe 54 4d 85 88 67 87 fa 76 41 7e ef \n\tArea offset:32768 [bytes]\n\tDigest ID:  0\nTokens:\nDigests:\n  0: pbkdf2\n";
+    const TWO: &str = "LUKS header information\nVersion:       \t2\n\nKeyslots:\n  0: luks2\n\tKey:        512 bits\n\tDigest ID:  0\n  1: luks2\n\tKey:        512 bits\n\tPBKDF:      argon2id\n\tDigest ID:  0\nTokens:\nDigests:\n  0: pbkdf2\n";
+
+    #[test]
+    fn keyslots_are_counted() {
+        assert_eq!(keyslots(MID), 1);
+        assert_eq!(keyslots(ONE), 1);
+        assert_eq!(keyslots(TWO), 2);
+        // The digests' numbered lines are not slots.
+        assert_eq!(keyslots("LUKS header information\nKeyslots:\nTokens:\nDigests:\n  0: pbkdf2\n"), 0);
+        assert_eq!(keyslots(""), 0);
+        assert_eq!(keyslots("Keyslots:\n  0: luks2\n"), 0, "no header line before it: not a luksDump");
     }
 
     #[test]

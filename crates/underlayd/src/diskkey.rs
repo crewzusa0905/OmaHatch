@@ -6,7 +6,8 @@
 //! Mac's keychain or from what the person types. Without an app, or for a
 //! run without one's dialogs, `--disk-key-file` and `--disk-pass-file`
 //! answer instead: the first attempt gets the key, the second the
-//! passphrase.
+//! passphrase. `passphrase` asks for one passphrase for a volume that has
+//! none (its encryption finished at a later start than it began).
 
 use crate::agent::Agent;
 use anyhow::{Context, Result};
@@ -94,7 +95,7 @@ fn serve(conn: UnixStream, agent: &'static Agent, files: &Files) {
     let (Some(verb), Some(volume)) = (word(0), word(1)) else { return };
     let extra = word(2).unwrap_or("");
     let wants = match verb {
-        "unlock" => 1,
+        "unlock" | "passphrase" => 1,
         "encrypt" => 2,
         "progress" | "opened" | "encrypted" | "failed" => 0,
         _ => return,
@@ -107,6 +108,7 @@ fn serve(conn: UnixStream, agent: &'static Agent, files: &Files) {
     } else if from_files {
         match (verb, extra) {
             ("encrypt", _) => [file_key(&files.key), file_key(&files.pass)].into_iter().flatten().collect(),
+            ("passphrase", _) => file_key(&files.pass).into_iter().collect(),
             (_, "1") => file_key(&files.key).or_else(|| file_key(&files.pass)).into_iter().collect(),
             (_, "2") if files.key.is_some() => file_key(&files.pass).into_iter().collect(),
             _ => Vec::new(),

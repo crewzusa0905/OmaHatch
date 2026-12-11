@@ -429,6 +429,13 @@ the header and runs `cryptsetup reencrypt --encrypt`, which resumes if it
 is interrupted. If the process cannot begin, the guest boots unencrypted
 as before.
 
+LUKS2 does not add a key slot while a volume is being encrypted. An
+encryption that is interrupted is finished at a later start with the
+keychain key alone. Once it is finished, the hook asks the host for the
+passphrase and adds it. The app answers with the passphrase chosen in the
+settings if it is still running, and otherwise asks for a new one. If no
+passphrase is given, the hook asks again at the next start.
+
 Because every block is written once, the disk file on the Mac grows to
 its full size until the guest's next `fstrim`.
 

@@ -9,7 +9,10 @@
 // The requests come from underlayd as `disk` bridge messages (a number,
 // the verb, the volume, the attempt) and are answered with `disk-keys`
 // (the number, then keys in hex); the agent says what the disk is
-// (`disk-state`) and how setting it up went (`disk-prepared`).
+// (`disk-state`) and how setting it up went (`disk-prepared`). A volume
+// whose encryption was interrupted is finished with this Mac's key
+// alone; the start that finishes it asks for the passphrase
+// (`passphrase`) to add.
 import AppKit
 import LocalAuthentication
 import Security
@@ -172,6 +175,15 @@ final class DiskLock: ObservableObject {
                 state = .plain
                 answer([])
             }
+        case "passphrase":
+            // A volume whose encryption Linux finished at a later start
+            // than it began, when it could not add the passphrase: the one
+            // chosen, if this run of the app still has it, or a new one.
+            if let passphrase = chosen[volume] {
+                answer([passphrase])
+            } else {
+                answer(newPassphrase().map { [$0] } ?? [])
+            }
         case "unlock":
             let attempt = Int(extra) ?? 1
             if attempt == 1, let key = DiskLock.lookupKey(for: volume).key {
@@ -194,6 +206,35 @@ final class DiskLock: ObservableObject {
         NSApp.activate(ignoringOtherApps: true)
         context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "unlock Linux's disk") { ok, _ in
             DispatchQueue.main.async { done(ok) }
+        }
+    }
+
+    /// A passphrase chosen now, typed twice; nil if the person would
+    /// rather not (Linux asks again at its next start).
+    private func newPassphrase() -> Data? {
+        var problem = ""
+        while true {
+            let alert = NSAlert()
+            alert.messageText = "Choose a passphrase for Linux's disk"
+            alert.informativeText = "Its encryption was interrupted, so the passphrase chosen for it was not added. Until one is, only this Mac's key opens the disk. Nothing can recover the passphrase: without it and without this Mac's key, what is on the disk is gone." + problem
+            let first = NSSecureTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
+            first.placeholderString = "Passphrase"
+            let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+            second.placeholderString = "Again"
+            let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
+            fields.addSubview(first)
+            fields.addSubview(second)
+            first.nextKeyView = second
+            alert.accessoryView = fields
+            alert.addButton(withTitle: "Add Passphrase")
+            alert.addButton(withTitle: "Not Now")
+            alert.window.initialFirstResponder = first
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+            if first.stringValue.count >= 8, first.stringValue == second.stringValue {
+                return Data(first.stringValue.utf8)
+            }
+            problem = "\n\nThe two did not match, or it was shorter than 8 characters."
         }
     }
 

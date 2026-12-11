@@ -125,9 +125,15 @@ nothing new: a guest that has the disk open already holds what the key
 protects. The request causes a Touch ID or passphrase prompt on the Mac,
 which the user can dismiss.
 
+A volume whose encryption was interrupted has no passphrase slot until
+the start that finishes it adds one. That start asks the app for a
+passphrase. Like the unlock request, any guest process can send this
+request. It causes a prompt the user can dismiss, and what the user types
+goes to the guest.
+
 The keychain key occupies one of two LUKS key slots and can be removed
 from the keychain, leaving the passphrase as the only way to open the
-disk.
+disk. The app asks for confirmation first.
 
 ## Screen locking
 

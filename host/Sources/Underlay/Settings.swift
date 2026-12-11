@@ -295,6 +295,7 @@ private struct EncryptionSection: View {
     @ObservedObject var lock = DiskLock.shared
     @State private var asking = false
     @State private var forgetFailed = false
+    @State private var forgetAsked = false
     @State private var first = ""
     @State private var second = ""
 
@@ -333,7 +334,7 @@ private struct EncryptionSection: View {
             case .encrypted:
                 LabeledContent {
                     if lock.keyStatus != .absent {
-                        Button("Forget This Mac's Key") { forgetFailed = !lock.forgetKey() }
+                        Button("Forget This Mac's Key…") { forgetAsked = true }
                     }
                 } label: {
                     Text("The disk is encrypted")
@@ -354,6 +355,12 @@ private struct EncryptionSection: View {
                     Text(why)
                 }
             }
+        }
+        .confirmationDialog("Forget this Mac’s key?", isPresented: $forgetAsked) {
+            Button("Forget Key", role: .destructive) { forgetFailed = !lock.forgetKey() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Touch ID will no longer open Linux's disk: only its passphrase will, at each start. If the passphrase does not open it, what is on the disk cannot be recovered. Make sure you know it first.")
         }
         .alert("Could not forget this Mac’s key", isPresented: $forgetFailed) {
             Button("OK", role: .cancel) {}
