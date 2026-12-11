@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes target/Underlay.dmg as a GitHub release of the commit it was
+# Publishes target/Omarchy.dmg as a GitHub release of the commit it was
 # built from.
 #
 #   dist/release.sh [-n NOTES.md]
@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
         *) echo "usage: release.sh [-n NOTES.md]" >&2; exit 2 ;;
     esac
 done
-dmg=target/Underlay.dmg
+dmg=target/Omarchy.dmg
 [ -f "$dmg" ] || { echo "no $dmg: run dist/bundle.sh and dist/dmg.sh" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "the tree has changes" >&2; exit 1; }
 git fetch -q origin
@@ -31,13 +31,13 @@ body=$(mktemp)
 {
     [ -n "$notes" ] && cat "$notes" && echo
     cat <<NOTES
-**Install.** Open the image and drag Underlay to Applications. On the first
+**Install.** Open the image and drag Omarchy to Applications. On the first
 launch, allow it under System Settings, Privacy & Security, Open Anyway.
 Apple silicon, macOS 26 or later.
 
-\`Underlay.dmg\` sha256 \`$sum\`, built from $head.
+\`Omarchy.dmg\` sha256 \`$sum\`, built from $head.
 NOTES
 } > "$body"
-gh release create "$tag" "$dmg" --target "$(git rev-parse HEAD)" --title "Underlay $version" \
+gh release create "$tag" "$dmg" --target "$(git rev-parse HEAD)" --title "Omarchy $version" \
     --notes-file "$body" --latest
 rm -f "$body"

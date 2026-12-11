@@ -81,7 +81,7 @@ struct Options {
             return o
         }
         if o.underlayd.isEmpty {
-            FileHandle.standardError.write("usage: Underlay --underlayd PATH [--windowed|--fullscreen] -- [underlayd arguments]\n".data(using: .utf8)!)
+            FileHandle.standardError.write("usage: Omarchy --underlayd PATH [--windowed|--fullscreen] -- [underlayd arguments]\n".data(using: .utf8)!)
             exit(2)
         }
         return o
@@ -248,7 +248,7 @@ final class App: NSObject, NSApplicationDelegate {
         if KeyTap.allowed() {
             startKeyTap()
         } else {
-            NSLog("Underlay: no Accessibility permission; system shortcuts stay with macOS")
+            NSLog("Omarchy: no Accessibility permission; system shortcuts stay with macOS")
             // Granted while running: start the tap then, without a relaunch.
             accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
                 guard AXIsProcessTrusted() else { return }
@@ -266,7 +266,7 @@ final class App: NSObject, NSApplicationDelegate {
         usr1.setEventHandler { [weak self] in
             guard let self else { return }
             framesLock.lock(); let n = frames; framesLock.unlock()
-            NSLog("Underlay: %d frames shown", n)
+            NSLog("Omarchy: %d frames shown", n)
             if let dir = ProcessInfo.processInfo.environment["UNDERLAY_SNAPSHOT_DIR"] {
                 display.snapshot(to: URL(fileURLWithPath: dir))
             }
@@ -361,7 +361,7 @@ final class App: NSObject, NSApplicationDelegate {
         p.executableURL = URL(fileURLWithPath: options.underlayd)
         p.arguments = arguments
         p.terminationHandler = { [weak self] proc in
-            NSLog("Underlay: underlayd exited with %d", proc.terminationStatus)
+            NSLog("Omarchy: underlayd exited with %d", proc.terminationStatus)
             DispatchQueue.main.async {
                 guard let self else { return }
                 if self.restarting, !self.stopping {
@@ -400,7 +400,7 @@ final class App: NSObject, NSApplicationDelegate {
             let n = windowed ? nil : screens[slot].flatMap(Screens.notch)
             control.send(Proto.notch(scanout: UInt32(slot), x: UInt32(n?.x ?? 0), y: 0,
                                      width: UInt32(n?.width ?? 0), height: UInt32(n?.height ?? 0)))
-            if let n { NSLog("Underlay: scanout %d notch %dx%d at %d", slot, n.width, n.height, n.x) }
+            if let n { NSLog("Omarchy: scanout %d notch %dx%d at %d", slot, n.width, n.height, n.x) }
         }
     }
 
@@ -426,11 +426,11 @@ final class App: NSObject, NSApplicationDelegate {
                     changes.append(state(slot, mode, on: true))
                 }
                 modes[slot] = mode
-                NSLog("Underlay: scanout %d on %@ at %@", slot, screen.localizedName, mode.arg)
+                NSLog("Omarchy: scanout %d on %@ at %@", slot, screen.localizedName, mode.arg)
             } else if windows[slot] != nil {
                 close(slot)
                 changes.append(state(slot, modes[slot]!, on: false))
-                NSLog("Underlay: scanout %d disconnected", slot)
+                NSLog("Omarchy: scanout %d disconnected", slot)
             }
         }
         if !changes.isEmpty {
@@ -654,8 +654,8 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func fail(_ msg: String) -> Never {
-        FileHandle.standardError.write("Underlay: \(msg)\n".data(using: .utf8)!)
-        NSLog("Underlay: %@", msg)
+        FileHandle.standardError.write("Omarchy: \(msg)\n".data(using: .utf8)!)
+        NSLog("Omarchy: %@", msg)
         network?.terminate()
         exit(1)
     }
@@ -677,7 +677,7 @@ final class App: NSObject, NSApplicationDelegate {
         switch e.keyCode {
         case 0x0C:
             if stopping {
-                NSLog("Underlay: stopping the guest at once")
+                NSLog("Omarchy: stopping the guest at once")
                 vm?.terminate()
             } else {
                 stop()
@@ -715,16 +715,16 @@ final class App: NSObject, NSApplicationDelegate {
                 guard let self, self.network === proc, !self.stopping, self.vm?.isRunning == true else { return }
                 let quick = Date().timeIntervalSince(started) < 10
                 let failures = quick ? failures + 1 : 0
-                NSLog("Underlay: gvproxy exited with %d", proc.terminationStatus)
+                NSLog("Omarchy: gvproxy exited with %d", proc.terminationStatus)
                 guard failures < 5 else {
-                    NSLog("Underlay: gvproxy keeps exiting; the guest has no network")
+                    NSLog("Omarchy: gvproxy keeps exiting; the guest has no network")
                     self.network = nil
                     return
                 }
                 DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(failures)) { [weak self] in
                     guard let (net, _) = try? Bundled.startNetwork() else {
                         DispatchQueue.main.async { self?.network = nil }
-                        NSLog("Underlay: could not restart gvproxy")
+                        NSLog("Omarchy: could not restart gvproxy")
                         return
                     }
                     DispatchQueue.main.async {
@@ -738,7 +738,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     /// The guest reset itself: start it again in the same windows.
     func reboot() {
-        NSLog("Underlay: the guest rebooted")
+        NSLog("Omarchy: the guest rebooted")
         windows.values.forEach { $0.view.setCursor(nil); $0.view.overlay.set(image: nil) }
         if network?.isRunning == true { network?.terminate() }
         network = nil
@@ -764,7 +764,7 @@ final class App: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let alert = NSAlert()
             alert.messageText = "The guest is already running"
-            alert.informativeText = "Another program is using the guest's disk. Quit it, then open Underlay again."
+            alert.informativeText = "Another program is using the guest's disk. Quit it, then open Omarchy again."
             alert.runModal()
         }
         vmGone()
@@ -775,9 +775,9 @@ final class App: NSObject, NSApplicationDelegate {
                          chord: { [weak self] in self?.chord($0) == true })
         if tap.start() {
             keyTap = tap
-            NSLog("Underlay: system shortcuts go to the guest")
+            NSLog("Omarchy: system shortcuts go to the guest")
         } else {
-            NSLog("Underlay: could not tap keys; system shortcuts stay with macOS")
+            NSLog("Omarchy: could not tap keys; system shortcuts stay with macOS")
         }
     }
 
@@ -785,7 +785,7 @@ final class App: NSObject, NSApplicationDelegate {
     /// end of its log, and offer to start the guest again.
     func vmFailed(_ proc: Process) {
         let how = proc.terminationReason == .exit ? "exit code \(proc.terminationStatus)" : "signal \(proc.terminationStatus)"
-        NSLog("Underlay: the guest stopped by itself (%@)", how)
+        NSLog("Omarchy: the guest stopped by itself (%@)", how)
         hideEscape()
         releasePointer()
         NSApp.presentationOptions = []

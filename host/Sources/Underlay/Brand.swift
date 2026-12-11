@@ -1,7 +1,4 @@
-// How Underlay looks: ink, and Arch's blue as the one lit colour. The app
-// icon (dist/icon/icon.swift) is Arch's logo as a solid object with a
-// white Apple in front of it; outside the bundle, where there is no icon,
-// the mark is a pale sheet with a lit one under it.
+// Shared interface colours and bundled Omarchy artwork.
 import AppKit
 import SwiftUI
 
@@ -27,7 +24,7 @@ enum Brand {
         Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap { NSImage(contentsOf: $0) }
     }
 
-    /// The mark for the menu bar, as a template image: Arch's logo from
+    /// The mark for the menu bar, as a template image: Omarchy’s symbol from
     /// the bundle, or the two sheets, the upper one solid and the lower
     /// one an outline.
     static func menuBarImage() -> NSImage {

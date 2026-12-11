@@ -152,7 +152,7 @@ final class Onboarding: NSObject, NSWindowDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 500),
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
-        window.title = "Underlay"
+        window.title = "Omarchy"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -339,7 +339,7 @@ private struct Welcome: View {
     var body: some View {
         VStack(spacing: 0) {
             Mark(size: 112)
-            Text("Underlay").font(.system(size: 28, weight: .semibold)).padding(.top, 18)
+            Text("Omarchy").font(.system(size: 28, weight: .semibold)).padding(.top, 18)
             Text("Omarchy Linux on your Mac, full screen,\nas if it were installed on it.")
                 .font(.system(size: 14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3)
                 .padding(.top, 8)
@@ -386,38 +386,6 @@ private struct Account: View {
     }
 }
 
-private struct DesktopPage: View {
-    @ObservedObject var model: OnboardingModel
-
-    var body: some View {
-        Heading("Your desktop", "Set up for you with sound, network and a browser, and a starting configuration that is yours to change.")
-        Rows {
-            ForEach(Array(Desktop.allCases.enumerated()), id: \.element) { i, d in
-                if i > 0 { Hairline() }
-                Button { model.desktop = d } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(d.title).font(.system(size: 13, weight: .medium))
-                            Text(d.line).font(.system(size: 12)).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Brand.accent).opacity(model.desktop == d ? 1 : 0)
-                    }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        Text(model.desktop == .none
-             ? "Nothing more is downloaded."
-             : "Downloaded from Arch's repositories when Linux first starts: a gigabyte or two, a few minutes.")
-            .font(.system(size: 12)).foregroundStyle(.tertiary).padding(.top, 12)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 private struct PermissionsPage: View {
     @ObservedObject var model: OnboardingModel
 
@@ -451,7 +419,7 @@ private struct PermissionsPage: View {
             if model.askedKeys && !model.keysAllowed {
                 VStack(alignment: .leading, spacing: 5) {
                     step(1, "In the question macOS shows, choose Open System Settings.")
-                    step(2, "Turn on the switch beside Underlay. It is off, even if it was on for an earlier copy.")
+                    step(2, "Turn on the switch beside Omarchy. It is off, even if it was on for an earlier copy.")
                     step(3, "Come back. This page notices by itself.")
                 }
                 .padding(.horizontal, 14).padding(.bottom, 14)
@@ -548,7 +516,7 @@ private struct Keys: View {
     }
 
     var body: some View {
-        Heading("Keys", "Every key goes to Linux, ⌘Q too. These stay with Underlay. Hold ⌃⌥⌘ and it shows them.")
+        Heading("Keys", "Every key goes to Linux, ⌘Q too. These stay with Omarchy. Hold ⌃⌥⌘ and it shows them.")
         Rows {
             row("H", "macOS, and back")
             Hairline()
@@ -584,7 +552,7 @@ private struct SetUp: View {
             } else {
                 ProgressView(value: model.progress).progressViewStyle(.linear).frame(width: 260).padding(.top, 22)
                 Text(model.status).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit().padding(.top, 10)
-                Text(model.downloads ? "Arch Linux is downloaded and installed: a few minutes, once. Then the screen goes to Linux."
+                Text(model.downloads ? "Preparing Omarchy for its first boot."
                     : "About a minute, once. Then the screen goes to Linux.")
                     .font(.system(size: 11)).foregroundStyle(.tertiary).padding(.top, 4)
             }

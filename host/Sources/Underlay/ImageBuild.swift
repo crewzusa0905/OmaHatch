@@ -69,7 +69,7 @@ enum ImageBuild {
                 try? fm.removeItem(at: partial)
                 // An old base still makes a machine, one `pacman -Syu` behind.
                 guard made != nil else { throw error }
-                NSLog("Underlay: no new base image (%@); using the one there is", error.localizedDescription)
+                NSLog("Omarchy: no new base image (%@); using the one there is", error.localizedDescription)
             }
         }
         progress?(1, "Copying the system")
@@ -172,22 +172,22 @@ enum ImageBuild {
     /// Where the builder is, from what it last said on the console.
     private static func stage(_ line: String) -> (Double, String)? {
         if line.hasPrefix("partitioning") { return (0.01, "Preparing the disk") }
-        if line.hasPrefix("downloading") { return (0.02, "Downloading Arch Linux ARM") }
+        if line.hasPrefix("downloading") { return (0.02, "Downloading the base system") }
         if line.hasPrefix("downloaded ") {
             // "downloaded 123 of 456 MiB"
             let n = line.split(separator: " ").compactMap { Double($0) }
-            guard n.count == 2 else { return (0.02, "Downloading Arch Linux ARM") }
+            guard n.count == 2 else { return (0.02, "Downloading the base system") }
             // No size from the mirror: the megabytes alone.
             // No size from the mirror: the megabytes alone, against what
             // the download has weighed of late.
             guard n[1] > 0 else {
-                return (0.02 + 0.48 * min(1, n[0] / 850), "Downloading Arch Linux ARM · \(Int(n[0])) MB")
+                return (0.02 + 0.48 * min(1, n[0] / 850), "Downloading the base system · \(Int(n[0])) MB")
             }
-            return (0.02 + 0.48 * min(1, n[0] / n[1]), "Downloading Arch Linux ARM · \(Int(n[0])) of \(Int(n[1])) MB")
+            return (0.02 + 0.48 * min(1, n[0] / n[1]), "Downloading the base system · \(Int(n[0])) of \(Int(n[1])) MB")
         }
-        if line.hasPrefix("extracting") { return (0.52, "Unpacking Arch Linux ARM") }
+        if line.hasPrefix("extracting") { return (0.52, "Unpacking the base system") }
         if line.hasPrefix("updating") { return (0.62, "Updating the system") }
-        if line.hasPrefix("installing") { return (0.86, "Installing Underlay's packages") }
+        if line.hasPrefix("installing") { return (0.86, "Installing Omarchy's packages") }
         if line.hasPrefix("boot loader") { return (0.93, "Installing the boot loader") }
         if line.hasPrefix("system") { return (0.96, "Finishing") }
         if line == "done" { return (0.99, "Finishing") }

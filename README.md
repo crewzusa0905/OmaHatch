@@ -2,25 +2,24 @@
   <img src="site/media/icon.png" width="128" alt="">
 </p>
 
-<h1 align="center">Underlay</h1>
+<h1 align="center">Omarchy</h1>
 
 <p align="center">
-  Arch Linux on an Apple silicon Mac, full screen, as a single Mac app.
+  The Omarchy desktop on an Apple silicon Mac, full screen, as a single Mac app.
 </p>
 
-Underlay runs stock Arch Linux ARM in a virtual machine and gives it the
+Omarchy runs the Omarchy desktop for ARM in a virtual machine and gives it the
 whole display, the keyboard and the trackpad. Linux renders on the Mac's
 GPU at the panel's refresh rate. macOS keeps running underneath and
 provides the drivers, the GPU and power management, and it is one
 keystroke away.
 
-There is nothing to install besides the app. On first launch Underlay
-asks for a Linux account and a desktop, downloads Arch Linux ARM from its
-mirrors, builds the disk and boots it.
+There is nothing to install besides the app. On first launch Omarchy
+asks for a Linux account, prepares the bundled disk and boots Omarchy.
 
 ## Features
 
-| Area | What Underlay provides |
+| Area | What Omarchy provides |
 |---|---|
 | Display | A Wayland desktop at the panel's native resolution and 120 Hz, paced by the Mac's vsync. External displays are supported. |
 | Graphics | Vulkan 1.4 on the Mac's GPU through Venus and KosmicKrisp, and OpenGL 4.6 through Zink. |
@@ -33,7 +32,7 @@ mirrors, builds the disk and boots it.
 | Networking | A server that listens in Linux is reachable at `localhost` on the Mac. |
 | Command line | `underlay CMD` runs a command in Linux from the Mac's terminal. `mac-open` in Linux opens a URL, a shared file or a Mac application. |
 | Desktop integration | Mac applications in the Linux launcher, Linux notifications on the Mac, the Mac's media player exposed over MPRIS, and Touch ID for `sudo` and polkit. |
-| Machines | Several independent Linux installations, one running at a time. The first run offers KDE Plasma, Hyprland, GNOME or a plain console. |
+| Machines | Several independent Linux installations, one running at a time. New machines start with the Omarchy desktop. |
 
 ### Known limitations
 
@@ -45,28 +44,25 @@ mirrors, builds the disk and boots it.
 
 - A Mac with Apple silicon
 - macOS 26 or later
-- A network connection for the first run, which downloads between 1 and 3 GB
-  depending on the desktop chosen
+- The bundled Omarchy disk image for first launch
 
 ## Installation
 
-1. Download `Underlay.dmg` from the
-   [latest release](https://github.com/seg6/underlay/releases/latest).
-2. Drag Underlay to the Applications folder and open it.
+1. Build `Omarchy.dmg` using the instructions below.
+2. Drag Omarchy to the Applications folder and open it.
 3. On the first launch, open System Settings, go to Privacy & Security and
    choose Open Anyway.
-4. Follow the first-run window. Setup takes a few minutes, most of it
-   downloading packages.
+4. Follow the first-run window. Setup prepares a writable copy of the bundled guest.
 
 ## Usage
 
-Every key goes to Linux. Underlay reserves a small set of chords that use
+Every key goes to Linux. Omarchy reserves a small set of chords that use
 Control-Option-Command:
 
 | Shortcut | Action |
 |---|---|
-| ⌃⌥⌘H | Switch to macOS. Open Underlay again to return to Linux. |
-| ⌃⌥⌘, | Open Underlay's settings |
+| ⌃⌥⌘H | Switch to macOS. Open Omarchy again to return to Linux. |
+| ⌃⌥⌘, | Open Omarchy's settings |
 | ⌃⌥⌘S | Suspend Linux and switch to macOS |
 | ⌃⌥⌘R | Restart Linux |
 | ⌃⌥⌘Q | Shut Linux down and quit |
@@ -111,7 +107,7 @@ dist/dev-build.sh   # underlayd and the app
 
 ## Licence
 
-Underlay is licensed under the GNU General Public License, version 3. See
+The Mac host app is licensed under the GNU General Public License, version 3. See
 [LICENSE](LICENSE).
 
 The patch series modify other projects and remain under those projects'
@@ -119,5 +115,5 @@ licences: `patches/libkrun` is Apache-2.0, `patches/mesa` and
 `patches/virglrenderer` are MIT, and the kernel patches in `guest/kernel`
 are GPL-2.0.
 
-Underlay is an independent project. It is not affiliated with Arch Linux,
+This Mac app is an independent port based on Underlay. It is not affiliated with Arch Linux,
 Arch Linux ARM or Apple.

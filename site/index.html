@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Underlay</title>
-<meta name="description" content="Underlay is one Mac app that runs stock Arch Linux ARM full screen, at 120 Hz on the Mac's GPU. Drag it to Applications and open it.">
-<meta property="og:title" content="Underlay">
+<title>Omarchy</title>
+<meta name="description" content="Omarchy is one Mac app that runs the Omarchy desktop full screen, at 120 Hz on the Mac's GPU. Drag it to Applications and open it.">
+<meta property="og:title" content="Omarchy">
 <meta property="og:description" content="Linux on your Mac, as one app.">
 <meta property="og:image" content="media/poster.jpg">
 <link rel="icon" href="media/icon.png">
@@ -159,15 +159,15 @@ footer a:hover { color: var(--ink); }
   <div class="panel say">
     <div class="top mono">
       <span>v0.1</span>
-      <nav><a href="https://github.com/seg6/underlay">Source</a><a href="https://github.com/seg6/underlay/tree/main/docs">Docs</a></nav>
+      <nav><a href="https://github.com/crewzusa0905/underlay">Source</a><a href="https://github.com/crewzusa0905/underlay/tree/main/docs">Docs</a></nav>
     </div>
     <img class="icon" src="media/icon.png" alt="">
-    <h1 class="two">Underlay. <span>Linux on your Mac, as one app.</span></h1>
+    <h1 class="two">Omarchy. <span>Linux on your Mac, as one app.</span></h1>
     <div class="buttons">
-      <a class="pill light" href="https://github.com/seg6/underlay/releases/latest/download/Underlay.dmg"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5v8M3.5 6.5 7 10l3.5-3.5M2 12.5h10"/></svg>Download</a>
+      <a class="pill light" href="https://github.com/crewzusa0905/underlay/releases"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5v8M3.5 6.5 7 10l3.5-3.5M2 12.5h10"/></svg>Download</a>
       <a class="pill" href="#how">How it works</a>
     </div>
-    <div class="mono runs">Boots <b id="runs">Hyprland</b><br>Apple silicon, macOS 26<br>Free, GPL-3.0</div>
+    <div class="mono runs">Boots <b id="runs">Omarchy</b><br>Apple silicon, macOS 26<br>Free, GPL-3.0</div>
   </div>
   <div class="panel show">
     <div class="display">
@@ -179,10 +179,10 @@ footer a:hover { color: var(--ink); }
 <main>
   <section class="row a">
     <div class="panel pad app">
-      <p class="two lede">One app. No setup. <span>Drag Underlay to Applications and open it. It downloads Arch Linux, installs it, and boots into your desktop.</span></p>
+      <p class="two lede">One app. No setup. <span>Drag Omarchy to Applications and open it. It prepares the bundled Omarchy system, and boots into your desktop.</span></p>
       <ol>
-        <li><b>Open Underlay</b>Choose a username, a desktop, and which Mac folders to share.</li>
-        <li><b>It installs Linux</b>Underlay downloads Arch Linux and sets it up. A few minutes, one time.</li>
+        <li><b>Open Omarchy</b>Choose a username and which Mac folders to share.</li>
+        <li><b>It installs Linux</b>Omarchy sets up the bundled guest image. A few minutes, one time.</li>
         <li><b>You're in</b>After that, Linux starts in under a second. ⌃⌥⌘H switches back to macOS.</li>
       </ol>
     </div>
@@ -192,12 +192,12 @@ footer a:hover { color: var(--ink); }
       <s>an ISO, a partitioner, a bootloader</s>
       <s>a guest-tools installer</s>
       <s>a config file</s>
-      <p class="quiet">What a Linux virtual machine normally asks of you. Underlay asks for none of it.</p>
+      <p class="quiet">What a Linux virtual machine normally asks of you. Omarchy asks for none of it.</p>
     </div>
   </section>
 
   <section class="row c">
-    <div class="panel shot"><img src="media/first-run.png" alt="Underlay's first-run window" loading="lazy"></div>
+    <div class="panel shot"><img src="media/first-run.png" alt="Omarchy's first-run window" loading="lazy"></div>
     <div class="panel pad">
       <p class="two">Not a window with Linux in it. <span>Linux gets the whole screen, the keyboard and the trackpad, and runs on the Mac's GPU.</span></p>
       <div class="facts">
@@ -213,7 +213,7 @@ footer a:hover { color: var(--ink); }
     <div class="panel pad">
       <div class="head">
         <p class="two">Measured, not promised. <span>Benchmarked on an M4 Pro MacBook Pro.</span></p>
-        <a class="pill" href="https://github.com/seg6/underlay/blob/main/docs/benchmarking.md">How it is measured</a>
+        <a class="pill" href="https://github.com/crewzusa0905/underlay/blob/main/docs/benchmarking.md">How it is measured</a>
       </div>
       <dl class="nums">
         <div><dt>0.75<i>s</i></dt><dd><b>Cold boot.</b> From clicking the app to a Linux login screen.</dd></div>
@@ -221,7 +221,7 @@ footer a:hover { color: var(--ink); }
         <div><dt>&lt;1<i>ms</i></dt><dd><b>Input lag added.</b> A touch on the trackpad reaches Linux in under a millisecond.</dd></div>
         <div><dt>2<i>%</i></dt><dd><b>Idle CPU.</b> A Linux desktop sitting open costs 2% of one core.</dd></div>
         <div><dt>78<i>×</i></dt><dd><b>Faster shared folders.</b> <code>git status</code> on a project in a Mac folder takes 1 ms from Linux, down from 78.</dd></div>
-        <div><dt>32</dt><dd><b>Patches.</b> Fixes and speed-ups to the Linux kernel, the GPU driver and the virtual machine library. <a href="https://github.com/seg6/underlay/blob/main/docs/patches.md">Read them</a>.</dd></div>
+        <div><dt>32</dt><dd><b>Patches.</b> Fixes and speed-ups to the Linux kernel, the GPU driver and the virtual machine library. <a href="https://github.com/crewzusa0905/underlay/blob/main/docs/patches.md">Read them</a>.</dd></div>
       </dl>
     </div>
   </section>
@@ -230,20 +230,20 @@ footer a:hover { color: var(--ink); }
     <div class="panel pad why">
       <span class="mono">01 Smooth motion</span>
       <h3>Frames arrive exactly on time.</h3>
-      <p>Most virtual machines draw on their own clock, so frames show up late or get skipped. Underlay syncs Linux to the Mac's display. Each frame is shown once, on schedule.</p>
-      <a class="mono" href="https://github.com/seg6/underlay/blob/main/docs/design.md#frame-pacing-is-driven-by-the-macs-display">How frames are paced →</a>
+      <p>Most virtual machines draw on their own clock, so frames show up late or get skipped. Omarchy syncs Linux to the Mac's display. Each frame is shown once, on schedule.</p>
+      <a class="mono" href="https://github.com/crewzusa0905/underlay/blob/main/docs/design.md#frame-pacing-is-driven-by-the-macs-display">How frames are paced →</a>
     </div>
     <div class="panel pad why">
       <span class="mono">02 Low overhead</span>
       <h3>Nothing is redrawn without reason.</h3>
       <p>When only a cursor blinks, only those pixels are updated. A still screen costs the GPU almost nothing.</p>
-      <a class="mono" href="https://github.com/seg6/underlay/blob/main/docs/design.md#frames-reach-the-app-as-iosurfaces">How frames reach the screen →</a>
+      <a class="mono" href="https://github.com/crewzusa0905/underlay/blob/main/docs/design.md#frames-reach-the-app-as-iosurfaces">How frames reach the screen →</a>
     </div>
     <div class="panel pad why">
       <span class="mono">03 No hiccups</span>
       <h3>Stutter is fixed ahead of time.</h3>
-      <p>A GPU pauses the first time it meets a new visual effect. Underlay records each one and prepares them all at startup, so apps you have used before run without pauses.</p>
-      <a class="mono" href="https://github.com/seg6/underlay/blob/main/docs/patches.md#shader-compilation">The GPU driver changes →</a>
+      <p>A GPU pauses the first time it meets a new visual effect. Omarchy records each one and prepares them all at startup, so apps you have used before run without pauses.</p>
+      <a class="mono" href="https://github.com/crewzusa0905/underlay/blob/main/docs/patches.md#shader-compilation">The GPU driver changes →</a>
     </div>
   </section>
 
@@ -271,7 +271,7 @@ footer a:hover { color: var(--ink); }
       <div>
         <p class="two">What is inside the app. <span>Five layers. You install one.</span></p>
         <ul class="parts">
-          <li style="--c:#f6f5ef"><b>Your desktop</b><span class="mono">yours</span><span>Hyprland, Plasma, GNOME or anything else, configured your way.</span></li>
+          <li style="--c:#f6f5ef"><b>Your desktop</b><span class="mono">yours</span><span>Omarchy with Hyprland, configured your way.</span></li>
           <li style="--c:#62c6f6"><b>Arch Linux ARM</b><span class="mono">unmodified packages</span><span>The official distribution, straight from its own servers.</span></li>
           <li style="--c:#3b78e7"><b>underlayd</b><span class="mono">Rust, libkrun, virtio</span><span>The virtual machine: GPU, disk, network, sound and input.</span></li>
           <li style="--c:#7257d6"><b>The app</b><span class="mono">Swift, Metal</span><span>Puts Linux on the display and sends it your keys and touches.</span></li>
@@ -287,34 +287,23 @@ footer a:hover { color: var(--ink); }
         <p class="two">Free and open source. <span>Yours to run, read and change.</span></p>
       </div>
       <div class="buttons">
-        <a class="pill light" href="https://github.com/seg6/underlay/releases/latest/download/Underlay.dmg">Download Underlay</a>
-        <a class="pill" href="https://github.com/seg6/underlay">Source</a>
+        <a class="pill light" href="https://github.com/crewzusa0905/underlay/releases">Download Omarchy</a>
+        <a class="pill" href="https://github.com/crewzusa0905/underlay">Source</a>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="mono">
-  <span class="word"><img src="media/icon.png" alt="">Underlay</span>
+  <span class="word"><img src="media/icon.png" alt="">Omarchy</span>
   <hr>
-  <a href="https://github.com/seg6/underlay/releases">Releases</a>
-  <a href="https://github.com/seg6/underlay/tree/main/docs">Docs</a>
-  <a href="https://github.com/seg6/underlay">GitHub</a>
+  <a href="https://github.com/crewzusa0905/underlay/releases">Releases</a>
+  <a href="https://github.com/crewzusa0905/underlay/tree/main/docs">Docs</a>
+  <a href="https://github.com/crewzusa0905/underlay">GitHub</a>
   <a href="https://ko-fi.com/seg6_">Ko-fi</a>
   <span>GPL-3.0</span>
 </footer>
 
-<script>
-// The desktops the first run offers, one after another.
-(() => {
-  const el = document.getElementById('runs'), names = ['Hyprland', 'KDE Plasma', 'GNOME', 'a bare console', 'your own setup'];
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let i = 0;
-  setInterval(() => {
-    el.classList.add('out');
-    setTimeout(() => { el.textContent = names[i = (i + 1) % names.length]; el.classList.remove('out'); }, 360);
-  }, 2400);
-})();
-</script>
+
 </body>
 </html>

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Assembles Underlay.app: the app, underlayd, gvproxy and the underlay
+# Assembles Omarchy.app: the app, underlayd, gvproxy and the underlay
 # command as helpers, the
 # vendored libraries with every non-system library they load, the Vulkan
 # driver's manifest, the guest image packed for first run, our guest
@@ -8,7 +8,7 @@
 # Developer ID.
 #
 #   dist/bundle.sh [-i disk.img | -k Image -b builder.img] [-p packages-dir]
-#                  [-s shaders-dir] [-o target/Underlay.app]
+#                  [-s shaders-dir] [-o target/Omarchy.app]
 #
 # Run vendor/build.sh and dist/dev-build.sh first. -i packs an image into
 # the bundle, some 500 MB of it. -k and -b put the image builder there
@@ -21,7 +21,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 prefix=$root/target/vendor/prefix
-image= kernel= builder= packages= shaders= app=$root/target/Underlay.app
+image= kernel= builder= packages= shaders= app=$root/target/Omarchy.app
 while getopts i:k:b:p:s:o: o; do
     case $o in i) image=$OPTARG ;; k) kernel=$OPTARG ;; b) builder=$OPTARG ;; p) packages=$OPTARG ;; s) shaders=$OPTARG ;; o) app=$OPTARG ;; *) exit 2 ;; esac
 done
@@ -30,7 +30,7 @@ rm -rf "$app"
 c=$app/Contents
 mkdir -p "$c/MacOS" "$c/Helpers" "$c/Frameworks" "$c/Resources/vulkan"
 
-cp "$root/host/.build/release/Underlay" "$c/MacOS/Underlay"
+cp "$root/host/.build/release/Underlay" "$c/MacOS/Omarchy"
 cp "$root/target/release/underlayd" "$root/target/release/underlay" "$prefix/bin/gvproxy" "$c/Helpers/"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -1)
 cat > "$c/Info.plist" <<EOF
@@ -39,8 +39,8 @@ cat > "$c/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>io.github.seg6.underlay</string>
-    <key>CFBundleName</key><string>Underlay</string>
-    <key>CFBundleExecutable</key><string>Underlay</string>
+    <key>CFBundleName</key><string>Omarchy</string>
+    <key>CFBundleExecutable</key><string>Omarchy</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>${version:-0.0.0}</string>
@@ -56,10 +56,10 @@ EOF
 
 # The icon, and the logo by itself for the menu bar.
 iconset=$(mktemp -d)/AppIcon.iconset
-swift "$root/dist/icon/icon.swift" "$root/dist/icon/archlinux-logo.svg" "$iconset"
+swift "$root/dist/icon/icon.swift" "$root/dist/icon/omarchy-logo.svg" "$iconset"
 iconutil -c icns "$iconset" -o "$c/Resources/AppIcon.icns"
 rm -rf "$(dirname "$iconset")"
-cp "$root/dist/icon/archlinux-logo.svg" "$c/Resources/logo.svg"
+cp "$root/dist/icon/omarchy-logo.svg" "$c/Resources/logo.svg"
 
 # Libraries: the vendored ones and, transitively, whatever they load from
 # outside the system, each referred to as @rpath/<name>.
@@ -138,14 +138,14 @@ EOF
 
 if [ -n "$image" ]; then
     echo "packing $image"
-    "$c/MacOS/Underlay" --pack-image "$image" "$c/Resources/disk.img.lzfse"
+    "$c/MacOS/Omarchy" --pack-image "$image" "$c/Resources/disk.img.lzfse"
 fi
 
 if [ -n "$kernel$builder" ]; then
     [ -n "$kernel" ] && [ -n "$builder" ] && [ -n "$packages" ] || { echo "-k, -b and -p go together" >&2; exit 2; }
     echo "image builder from $kernel and $builder"
     mkdir -p "$c/Resources/builder"
-    "$c/MacOS/Underlay" --pack-image "$kernel" "$c/Resources/builder/Image.lzfse"
+    "$c/MacOS/Omarchy" --pack-image "$kernel" "$c/Resources/builder/Image.lzfse"
     cp "$builder" "$c/Resources/builder/builder.img"
     cp "$root/guest/image/build-image.sh" "$c/Resources/builder/build-image.sh"
 fi

@@ -125,9 +125,9 @@ each run.
 ## App bundle
 
 ```sh
-dist/bundle.sh -k Image -b builder.img -p pkgs   # target/Underlay.app, about 160 MB
-dist/bundle.sh -i disk.img -p pkgs               # with a finished image inside, about 630 MB
-dist/dmg.sh                                      # target/Underlay.dmg
+dist/build-omarchy-image.sh -k Image -i builder.img -p pkgs
+dist/bundle.sh -i target/omarchy-disk.img -p pkgs   # target/Omarchy.app
+dist/dmg.sh                                       # target/Omarchy.dmg
 ```
 
 The bundle contains:
@@ -151,7 +151,7 @@ dist/release.sh [-n NOTES.md]
 ```
 
 The script requires a clean working tree whose `HEAD` matches
-`origin/main` and an existing `target/Underlay.dmg`. It tags the commit
+`origin/main` and an existing `target/Omarchy.dmg`. It tags the commit
 as `v<version>` from `Cargo.toml` and publishes a GitHub release with the
 disk image and its SHA-256 checksum.
 

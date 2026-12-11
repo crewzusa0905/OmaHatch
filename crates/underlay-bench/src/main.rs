@@ -73,7 +73,7 @@ enum Suite {
         #[arg(long, default_value = "underlay")]
         label: String,
         /// Starts the guest and stops it on SIGTERM (the app does).
-        #[arg(long, default_value = "target/Underlay.app/Contents/MacOS/Underlay")]
+        #[arg(long, default_value = "target/Omarchy.app/Contents/MacOS/Omarchy")]
         command: String,
         /// The guest's serial console, as the command writes it.
         #[arg(long)]
