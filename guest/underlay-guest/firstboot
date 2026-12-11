@@ -12,12 +12,34 @@ set -u
 done=/var/lib/underlay/user-created
 mark() { mkdir -p "${done%/*}"; touch "$done"; }
 
-if awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { exit !found }' /etc/passwd; then
+pending=${done%/*}/desktop-pending
+finish_desktop() {
+    local name desktop
+    { read -r name && read -r desktop; } <"$pending" || return 1
+    getent passwd "$name" >/dev/null || return 1
+    if [[ -n $desktop ]]; then
+        /usr/lib/underlay/setup-desktop "$desktop" "$name" || return 1
+    fi
+    mark && rm -f "$pending"
+}
+
+if [[ ! -f $pending ]] && awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { exit !found }' /etc/passwd; then
     mark
     exit 0
 fi
 
-# make_account NAME PASSWORD AUTOLOGIN
+# firstboot owns tty1 and conflicts with plymouth-quit.service. Release
+# the splash here so greetd's plymouth-quit-wait dependency can finish.
+if command -v plymouth >/dev/null && timeout 2s plymouth --ping; then
+    timeout 5s plymouth quit || true
+fi
+
+if [[ -f $pending ]]; then
+    finish_desktop
+    exit $?
+fi
+
+# make_account NAME PASSWORD AUTOLOGIN DESKTOP
 make_account() {
     useradd -m -G wheel -s /bin/bash "$1" || return 1
     printf '%s:%s\n' "$1" "$2" | chpasswd || return 1
@@ -33,7 +55,9 @@ ExecStart=-/usr/bin/agetty -o '-p -f -- \\\\u' --noclear --autologin $1 %I \$TER
 CONF
         systemctl daemon-reload
     fi
-    mark
+    mkdir -p "${done%/*}" &&
+        printf '%s\n%s\n' "$1" "$4" >"$pending.new" &&
+        mv -f "$pending.new" "$pending"
 }
 
 # The app's account: wait for the agent (20 s at most), and once it has
@@ -54,12 +78,12 @@ if [[ -e $account ]]; then
     if [[ $host =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
         hostnamectl set-hostname "$host" 2>/dev/null || { echo "$host" >/etc/hostname; hostname "$host"; }
     fi
+    if [[ -z $desktop && -d /usr/share/omarchy ]]; then desktop=omarchy; fi
     if [[ $name =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && ! getent passwd "$name" >/dev/null && [[ -n $pw ]] &&
-        make_account "$name" "$pw" "$autologin"; then
+        make_account "$name" "$pw" "$autologin" "$desktop"; then
         unset pw
-        # A set-up that fails says how to run it again; the account stands.
-        [[ -n $desktop ]] && { clear; /usr/lib/underlay/setup-desktop "$desktop" "$name"; }
-        exit 0
+        finish_desktop
+        exit $?
     fi
     unset pw
     echo "  The account from the app could not be made; make one here."
@@ -98,8 +122,8 @@ while :; do
     fi
 done
 
-make_account "$name" "$pw" 0
+desktop=
+[[ ! -d /usr/share/omarchy ]] || desktop=omarchy
+make_account "$name" "$pw" 0 "$desktop" || exit 1
 unset pw pw2
-echo
-echo "  Done. Log in as $name."
-sleep 1
+finish_desktop

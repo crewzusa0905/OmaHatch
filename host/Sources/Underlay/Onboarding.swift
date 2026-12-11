@@ -33,10 +33,11 @@ struct FirstAccount {
 /// What the guest sets itself up with on its first boot (setup-desktop in
 /// the guest package); the raw values are the protocol's.
 enum Desktop: UInt8, CaseIterable {
-    case plasma = 2, hyprland = 1, gnome = 3, none = 0
+    case omarchy = 4, plasma = 2, hyprland = 1, gnome = 3, none = 0
 
     var title: String {
         switch self {
+        case .omarchy: "Omarchy"
         case .plasma: "KDE Plasma"
         case .hyprland: "Hyprland"
         case .gnome: "GNOME"
@@ -46,6 +47,7 @@ enum Desktop: UInt8, CaseIterable {
 
     var line: String {
         switch self {
+        case .omarchy: "Opinionated Hyprland and Quickshell environment, ready out of the box."
         case .plasma: "A full desktop: panel, windows, settings for everything."
         case .hyprland: "Tiling and keyboard first, with a bar, a launcher and a terminal."
         case .gnome: "Quiet and simple, made around the trackpad."
@@ -60,15 +62,15 @@ enum Desktop: UInt8, CaseIterable {
 }
 
 final class OnboardingModel: ObservableObject {
-    static let steps = ["Welcome", "Account", "Desktop", "Permissions", "Sharing", "Keys"]
-    static let setup = 6
+    static let steps = ["Welcome", "Account", "Permissions", "Sharing", "Keys"]
+    static let setup = 5
 
     @Published var page = 0
     @Published var name = FirstAccount.nameProblem(NSUserName()) == nil ? NSUserName() : ""
     @Published var password = ""
     @Published var again = ""
     @Published var autologin = true
-    @Published var desktop = Desktop.plasma
+    @Published var desktop = Desktop.omarchy
 
     @Published var keysAllowed = Permissions.keys
     @Published var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -259,10 +261,9 @@ private struct OnboardingView: View {
                 switch model.page {
                 case 0: Welcome()
                 case 1: Account(model: model)
-                case 2: DesktopPage(model: model)
-                case 3: PermissionsPage(model: model)
-                case 4: Sharing(model: model, window: window)
-                case 5: Keys()
+                case 2: PermissionsPage(model: model)
+                case 3: Sharing(model: model, window: window)
+                case 4: Keys()
                 default: SetUp(model: model)
                 }
             }
@@ -282,7 +283,7 @@ private struct OnboardingView: View {
                             Button("Back") { model.page -= 1 }.buttonStyle(.plain).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button(model.page == OnboardingModel.setup - 1 ? "Start Linux" : "Continue") { model.next() }
+                        Button(model.page == OnboardingModel.setup - 1 ? "Start Omarchy" : "Continue") { model.next() }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                             .keyboardShortcut(.defaultAction)
                             .disabled(!model.canContinue)
@@ -339,7 +340,7 @@ private struct Welcome: View {
         VStack(spacing: 0) {
             Mark(size: 112)
             Text("Underlay").font(.system(size: 28, weight: .semibold)).padding(.top, 18)
-            Text("Arch Linux on your Mac, full screen,\nas if it were installed on it.")
+            Text("Omarchy Linux on your Mac, full screen,\nas if it were installed on it.")
                 .font(.system(size: 14)).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(3)
                 .padding(.top, 8)
             Text("A few questions first. Nothing of your Mac's is shared unless you say so.")
@@ -551,6 +552,8 @@ private struct Keys: View {
         Rows {
             row("H", "macOS, and back")
             Hairline()
+            row("W", "Window or full screen")
+            Hairline()
             row(",", "Settings")
             Hairline()
             row("S", "Suspend")
@@ -559,7 +562,7 @@ private struct Keys: View {
             Hairline()
             row("Q", "Shut down and quit")
         }
-        Text("Linux starts without a desktop; which one is yours to choose.")
+        Text("Omarchy starts full screen with Hyprland and Quickshell, ready to use.")
             .font(.system(size: 11)).foregroundStyle(.tertiary).padding(.top, 14)
     }
 }

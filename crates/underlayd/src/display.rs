@@ -229,6 +229,8 @@ struct Scanout {
     unsent: Option<Region>,
     /// 2D frames come in RGBA order, to be put in the surfaces' BGRA.
     rgba: bool,
+    /// Tightly-packed staging buffer used when IOSurface rows are padded.
+    staging: Vec<u32>,
 }
 
 impl Scanout {
@@ -414,6 +416,7 @@ impl Display {
             dropped_damage: None,
             unsent: None,
             rgba,
+            staging: Vec::new(),
         });
         Ok(())
     }
@@ -490,14 +493,14 @@ impl Display {
             return Err(krun::DISPLAY_ERR_OUT_OF_BUFFERS);
         };
         let surface = &s.ring[index].surface;
-        if surface.bytes_per_row() != s.width as usize * 4 {
-            // libkrun writes rows back to back.
-            log::error!(
-                "scanout {id}: surface rows are padded; 2D scanout unsupported at width {}",
-                s.width
-            );
-            return Err(krun::DISPLAY_ERR_INTERNAL);
+        let packed_row = s.width as usize * 4;
+        if surface.bytes_per_row() != packed_row {
+            let len = packed_row * s.height as usize;
+            s.staging.resize(s.width as usize * s.height as usize, 0);
+            s.writing = Some(index);
+            return Ok((s.staging.as_mut_ptr().cast(), len));
         }
+        s.staging.clear();
         // SAFETY: locking a surface we own; no seed wanted.
         unsafe { surface.lock(IOSurfaceLockOptions::empty(), std::ptr::null_mut()) };
         s.writing = Some(index);
@@ -515,20 +518,51 @@ impl Display {
         // which the window would take as fully transparent. RGBA-ordered
         // ones also swap red and blue.
         let surface = &s.ring[index].surface;
-        let pixels = surface.bytes_per_row() / 4 * s.height as usize;
-        // SAFETY: the surface is locked since `alloc_frame` and holds
-        // `pixels` 4-byte pixels, rows back to back (checked there).
-        let px = unsafe { std::slice::from_raw_parts_mut(surface.base_address().as_ptr().cast::<u32>(), pixels) };
-        if s.rgba {
-            for p in px {
-                *p = 0xff00_0000 | (*p & 0xff00) | (*p >> 16 & 0xff) | (*p & 0xff) << 16;
+        let width = s.width as usize;
+        let height = s.height as usize;
+        let stride_px = surface.bytes_per_row() / 4;
+        if !s.staging.is_empty() {
+            // SAFETY: locking a surface we own to copy staged rows into it.
+            unsafe { surface.lock(IOSurfaceLockOptions::empty(), std::ptr::null_mut()) };
+            let dst = unsafe {
+                std::slice::from_raw_parts_mut(
+                    surface.base_address().as_ptr().cast::<u32>(),
+                    stride_px * height,
+                )
+            };
+            let src = &s.staging;
+            for y in 0..height {
+                let src_row = &src[y * width..(y + 1) * width];
+                let dst_row = &mut dst[y * stride_px..y * stride_px + width];
+                if s.rgba {
+                    for (d, &p) in dst_row.iter_mut().zip(src_row.iter()) {
+                        *d = 0xff00_0000 | (p & 0xff00) | ((p >> 16) & 0xff) | ((p & 0xff) << 16);
+                    }
+                } else {
+                    for (d, &p) in dst_row.iter_mut().zip(src_row.iter()) {
+                        *d = p | 0xff00_0000;
+                    }
+                }
             }
+            s.staging.clear();
         } else {
-            for p in px {
-                *p |= 0xff00_0000;
+            let pixels = stride_px * height;
+            // SAFETY: the surface is locked since `alloc_frame` and holds
+            // `pixels` 4-byte pixels, rows back to back (checked there).
+            let px = unsafe {
+                std::slice::from_raw_parts_mut(surface.base_address().as_ptr().cast::<u32>(), pixels)
+            };
+            if s.rgba {
+                for p in px {
+                    *p = 0xff00_0000 | (*p & 0xff00) | (*p >> 16 & 0xff) | (*p & 0xff) << 16;
+                }
+            } else {
+                for p in px {
+                    *p |= 0xff00_0000;
+                }
             }
         }
-        // SAFETY: unlocking the lock taken in `alloc_frame`.
+        // SAFETY: unlocking the lock taken in `alloc_frame` or above.
         unsafe {
             s.ring[index]
                 .surface
@@ -853,6 +887,30 @@ mod damage_tests {
 
     fn r(x0: u32, y0: u32, x1: u32, y1: u32) -> Region {
         Region { x0, y0, x1, y1 }
+    }
+
+    #[test]
+    #[ignore = "requires a macOS Metal device"]
+    fn padded_frame_uses_aligned_packed_pixels() {
+        let displays = Box::leak(Box::new(Displays::new(Vec::new()).unwrap()));
+        let mut display = Display::new(displays, None, None).unwrap();
+        display.configure(0, 1131, 2, krun::DISPLAY_FORMAT_R8G8B8A8_UNORM).unwrap();
+        let (ptr, size) = display.alloc_frame(0).unwrap();
+        assert_eq!(size, 1131 * 2 * 4);
+        assert!(ptr.cast::<u32>().is_aligned());
+        assert_eq!(display.scanout(0).unwrap().staging.len(), 1131 * 2);
+        // SAFETY: the allocated buffer contains two complete packed rows.
+        unsafe { ptr.cast::<u32>().add(1131).write(0x00112233) };
+        display.present_frame(0).unwrap();
+        let scanout = display.scanout(0).unwrap();
+        let surface = &scanout.ring[scanout.last.unwrap()].surface;
+        // SAFETY: read the first pixel of the second row while the surface is locked.
+        unsafe {
+            surface.lock(IOSurfaceLockOptions::empty(), std::ptr::null_mut());
+            let pixel = surface.base_address().as_ptr().cast::<u8>().add(surface.bytes_per_row()).cast::<u32>().read();
+            surface.unlock(IOSurfaceLockOptions::empty(), std::ptr::null_mut());
+            assert_eq!(pixel, 0xff332211);
+        }
     }
 
     #[test]

@@ -244,6 +244,13 @@ mod tests {
                 desktop: crate::Desktop::Hyprland,
                 host: "box".into(),
             }),
+            Msg::Account(Account {
+                name: "dhh".into(),
+                password: "pw".into(),
+                autologin: true,
+                desktop: crate::Desktop::Omarchy,
+                host: "omarchy".into(),
+            }),
             Msg::Prefs(Prefs {
                 timezone: Some("Europe/Berlin".into()),
                 natural_scroll: Some(true),

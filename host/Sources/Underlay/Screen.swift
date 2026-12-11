@@ -151,11 +151,13 @@ final class ScreenView: NSView {
 
 final class ScreenWindow: NSWindow, NSWindowDelegate {
     let view: ScreenView
+    private var savedWindowFrame: NSRect?
+    var onCloseRequest: (() -> Void)?
 
     /// Covering windows take the whole panel, the rows beside the notch
     /// included; macOS's own full screen stops below the notch. They sit
     /// above the menu bar, which the app hides while it is active.
-    init(screen: NSScreen, input: InputTranslator, capture: PointerCapture, covering: Bool) {
+    init(screen: NSScreen, input: InputTranslator, capture: PointerCapture, covering: Bool, title: String = "Underlay") {
         view = ScreenView(frame: NSRect(origin: .zero, size: screen.frame.size), input: input, capture: capture)
         super.init(contentRect: screen.frame,
                    styleMask: covering ? [.borderless] : [.titled, .resizable, .closable, .miniaturizable],
@@ -169,12 +171,49 @@ final class ScreenWindow: NSWindow, NSWindowDelegate {
         initialFirstResponder = view
         makeFirstResponder(view)
         delegate = self
+        setCovering(covering, on: screen, title: title)
+    }
+
+    func setCovering(_ covering: Bool, on screen: NSScreen, title: String) {
         if covering {
+            if styleMask.contains(.titled) {
+                savedWindowFrame = frame
+            }
+            styleMask = [.borderless]
             level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
             collectionBehavior = [.fullScreenNone, .ignoresCycle, .stationary]
             hasShadow = false
             cover(screen)
+        } else {
+            styleMask = [.titled, .resizable, .closable, .miniaturizable]
+            level = .normal
+            collectionBehavior = []
+            hasShadow = true
+            self.title = title
+            if let saved = savedWindowFrame {
+                setFrame(saved, display: true)
+            } else {
+                let vis = screen.visibleFrame
+                let aspect = screen.frame.width / max(1, screen.frame.height)
+                let maxW = vis.width * 0.86
+                let maxH = max(200, vis.height - 32) * 0.86
+                let contentW = min(maxW, maxH * aspect).rounded()
+                let contentH = (contentW / aspect).rounded()
+                let sized = frameRect(forContentRect: NSRect(x: 0, y: 0, width: contentW, height: contentH))
+                let origin = NSPoint(x: (vis.midX - sized.width / 2).rounded(),
+                                     y: (vis.midY - sized.height / 2).rounded())
+                setFrame(NSRect(origin: origin, size: sized.size), display: true)
+            }
         }
+        makeFirstResponder(view)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if let onCloseRequest {
+            onCloseRequest()
+            return false
+        }
+        return true
     }
 
     func cover(_ screen: NSScreen) {

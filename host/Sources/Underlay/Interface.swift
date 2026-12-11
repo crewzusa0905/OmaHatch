@@ -51,6 +51,8 @@ extension App: NSMenuDelegate {
             i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
         add("Go to Linux", #selector(menuGoToLinux), "h", "arrow.uturn.backward")
+        add(windowed ? "Enter Full Screen" : "Enter Windowed Mode", #selector(menuWindowed), "w",
+            windowed ? "arrow.up.left.and.arrow.down.right" : "macwindow.on.rectangle")
         add(sleep.manual ? "Resume Linux" : "Suspend Linux", #selector(menuSuspend), "s", "pause")
         add("Restart Linux", #selector(menuRestart), "r", "arrow.clockwise")
         add("Shut Down and Quit", #selector(menuStop), "q", "power")
@@ -81,6 +83,7 @@ extension App: NSMenuDelegate {
     }
 
     @objc func menuGoToLinux() { goToLinux() }
+    @objc func menuWindowed() { toggleWindowed() }
     @objc func menuSuspend() { sleep.manual ? goToLinux() : suspendGuest() }
     @objc func menuRestart() { restartGuest() }
     @objc func menuStop() { stop() }
@@ -161,18 +164,21 @@ extension App: NSMenuDelegate {
     func showSettings(tab: Int? = nil) {
         if settings == nil {
             let s = SettingsWindow()
+            s.model.windowed = windowed
             s.model.onPrefs = { [weak self] in self?.prefs.resend() }
             s.model.onHUD = { [weak self] in self?.windows.keys.forEach { self?.showHUD($0) } }
+            s.model.onWindowed = { [weak self] w in self?.setWindowed(w) }
             s.model.onRestart = { [weak self] in self?.restartGuest() }
             s.model.onLogs = { [weak self] in self?.showLogs() }
             s.model.onOpen = { [weak self] in self?.open(machine: $0) }
             s.onClose = { [weak self] in self?.settingsClosed() }
             settings = s
         }
+        settings?.model.windowed = windowed
         settings?.model.booted = vm?.isRunning == true ? bootedWith : nil
         if let tab { settings?.model.tab = tab }
         hideEscape()
-        if !away && !options.windowed {
+        if !away && !windowed {
             settingsFromLinux = NSApp.isActive && !NSApp.isHidden
             away = true
             windows.values.forEach { $0.view.input.releaseAll() }
@@ -196,7 +202,7 @@ extension App: NSMenuDelegate {
     /// the app hidden.
     func settingsClosed() {
         guard away else {
-            if options.windowed { installMainMenu(false) }
+            if windowed { installMainMenu(false) }
             return
         }
         DispatchQueue.main.async { [self] in
@@ -290,7 +296,7 @@ extension App: NSMenuDelegate {
 
     func showEscape() {
         guard escape == nil, let w = (NSApp.keyWindow as? ScreenWindow) ?? windows.values.first else { return }
-        escape = EscapeOverlay(over: w, stopping: stopping)
+        escape = EscapeOverlay(over: w, stopping: stopping, windowed: windowed)
     }
 
     func hideEscape() {
@@ -306,8 +312,8 @@ extension App: NSMenuDelegate {
 final class EscapeOverlay {
     private let panel: NSPanel
 
-    init(over window: NSWindow, stopping: Bool) {
-        let host = NSHostingView(rootView: EscapeView(stopping: stopping))
+    init(over window: NSWindow, stopping: Bool, windowed: Bool = false) {
+        let host = NSHostingView(rootView: EscapeView(stopping: stopping, windowed: windowed))
         let size = host.fittingSize
         let f = window.frame
         panel = NSPanel(contentRect: NSRect(x: f.midX - size.width / 2, y: f.midY - size.height / 2,
@@ -330,6 +336,7 @@ final class EscapeOverlay {
 
 private struct EscapeView: View {
     let stopping: Bool
+    var windowed = false
 
     private func item(_ symbol: String, _ title: String, _ key: String) -> some View {
         VStack(spacing: 8) {
@@ -337,13 +344,15 @@ private struct EscapeView: View {
             Text(title).font(.system(size: 12))
             Keycap(key).foregroundStyle(.secondary)
         }
-        .frame(width: 100)
+        .frame(width: 96)
     }
 
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 4) {
                 item("macwindow", "macOS", "H")
+                item(windowed ? "arrow.up.left.and.arrow.down.right" : "macwindow.on.rectangle",
+                     windowed ? "Full screen" : "Window", "W")
                 item("gearshape", "Settings", ",")
                 item("pause", "Suspend", "S")
                 item("arrow.clockwise", "Restart", "R")

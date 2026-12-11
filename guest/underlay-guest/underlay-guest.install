@@ -20,6 +20,10 @@ set_locale() {
 # listed before the distribution's. pacman.conf belongs to pacman and to the
 # user, so the section is added once rather than shipped.
 add_repo() {
+    if [ -x /usr/lib/underlay/ensure-pacman-underlay ]; then
+        /usr/lib/underlay/ensure-pacman-underlay
+        return
+    fi
     # An empty database until the app's arrives, so pacman -Sy works.
     mkdir -p /var/lib/underlay/repo
     [ -e /var/lib/underlay/repo/underlay.db ] ||

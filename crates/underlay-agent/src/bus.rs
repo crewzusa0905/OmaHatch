@@ -49,6 +49,7 @@ impl Host {
 /// Serves the bus until the process ends, taking updates from `rx`.
 pub fn serve(rx: Receiver<Notch>) {
     let mut notches = BTreeMap::new();
+    crate::cutouts::write_system_cutouts(&notches);
     let mut said = false;
     loop {
         let conn = Builder::system()
@@ -69,6 +70,7 @@ pub fn serve(rx: Receiver<Notch>) {
                 // Keep up with updates while there is no bus.
                 while let Ok(n) = rx.recv_timeout(Duration::from_secs(5)) {
                     notches.insert(n.scanout, n);
+                    crate::cutouts::write_system_cutouts(&notches);
                 }
                 continue;
             }
@@ -77,6 +79,7 @@ pub fn serve(rx: Receiver<Notch>) {
         loop {
             let Ok(n) = rx.recv() else { return };
             notches.insert(n.scanout, n);
+            crate::cutouts::write_system_cutouts(&notches);
             if let Err(e) = publish(&conn, n) {
                 eprintln!("{NAME}: {e}");
                 break;

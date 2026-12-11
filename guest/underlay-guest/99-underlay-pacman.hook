@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = pacman
+Target = omarchy*
+
+[Action]
+Description = Keeping Underlay's package repository and kernel protected...
+When = PostTransaction
+Exec = /usr/lib/underlay/ensure-pacman-underlay

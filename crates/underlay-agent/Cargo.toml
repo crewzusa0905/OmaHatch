@@ -8,11 +8,13 @@ authors.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[dependencies]
+underlay-proto = { path = "../underlay-proto" }
+
 # Only the guest build does anything; on the Mac it is a stub.
 [target.'cfg(target_os = "linux")'.dependencies]
 anyhow.workspace = true
 libc = "0.2"
-underlay-proto = { path = "../underlay-proto" }
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }

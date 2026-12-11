@@ -289,6 +289,7 @@ pub enum Desktop {
     Hyprland = 1,
     Plasma = 2,
     Gnome = 3,
+    Omarchy = 4,
 }
 
 impl Desktop {
@@ -299,16 +300,19 @@ impl Desktop {
             Desktop::Hyprland => "hyprland",
             Desktop::Plasma => "plasma",
             Desktop::Gnome => "gnome",
+            Desktop::Omarchy => "omarchy",
         }
     }
 
-    fn from_bits(b: u8) -> Desktop {
-        match b & 3 {
+    fn from_bits(b: u8) -> Option<Desktop> {
+        Some(match b {
+            0 => Desktop::None,
             1 => Desktop::Hyprland,
             2 => Desktop::Plasma,
             3 => Desktop::Gnome,
-            _ => Desktop::None,
-        }
+            4 => Desktop::Omarchy,
+            _ => return None,
+        })
     }
 }
 
@@ -323,7 +327,7 @@ impl std::fmt::Debug for Account {
 }
 
 impl Account {
-    /// `u8 flags` (bit 0: autologin; bits 1 and 2: the [`Desktop`]), `u8 name length`, `u16 password
+    /// `u8 flags` (bit 0: autologin; bits 1..=3: the [`Desktop`]), `u8 name length`, `u16 password
     /// length`, the name, the password; UTF-8. Then, where there is a host
     /// name, `u8 length` and the name; a frame may end before it.
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -339,9 +343,10 @@ impl Account {
     }
 
     pub fn from_bytes(b: &[u8]) -> Option<Account> {
-        if b.len() < 4 || b[0] > 7 {
+        if b.len() < 4 {
             return None;
         }
+        let desktop = Desktop::from_bits(b[0] >> 1)?;
         let name_len = b[1] as usize;
         let pw_len = u16::from_le_bytes([b[2], b[3]]) as usize;
         let end = 4 + name_len + pw_len;
@@ -354,7 +359,7 @@ impl Account {
             name: std::str::from_utf8(&b[4..4 + name_len]).ok()?.to_owned(),
             password: std::str::from_utf8(&b[4 + name_len..end]).ok()?.to_owned(),
             autologin: b[0] & 1 == 1,
-            desktop: Desktop::from_bits(b[0] >> 1),
+            desktop,
             host: host.to_owned(),
         };
         a.valid().then_some(a)
@@ -903,6 +908,16 @@ mod tests {
         let old = Account { host: String::new(), ..a.clone() };
         roundtrip(Frame::Account(old.clone()));
         assert_eq!(Account::from_bytes(&old.to_bytes()), Some(old));
+        for d in [Desktop::None, Desktop::Hyprland, Desktop::Plasma, Desktop::Gnome, Desktop::Omarchy] {
+            for autologin in [false, true] {
+                let acc = Account { desktop: d, autologin, ..a.clone() };
+                roundtrip(Frame::Account(acc));
+            }
+        }
+        assert_eq!(Desktop::Omarchy.name(), "omarchy");
+        let mut bad_flags = a.to_bytes();
+        bad_flags[0] = 5 << 1;
+        assert_eq!(Account::from_bytes(&bad_flags), None);
         assert!(!Account { host: "-x".into(), ..a.clone() }.valid() && !Account { host: "A b".into(), ..a.clone() }.valid());
         let mut cut = a.to_bytes();
         cut.pop();

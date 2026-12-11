@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sets a new guest up with a desktop, as the app's first run asked:
 #
-#   setup-desktop hyprland|plasma|gnome USER
+#   setup-desktop omarchy|hyprland|plasma|gnome USER
 #
 # Installs what a laptop is expected to have whatever the desktop (a sound
 # server and rtkit, which gives its threads their priority, NetworkManager,
@@ -24,6 +24,8 @@ home=$(getent passwd "$user" | cut -d: -f6)
 common=(pipewire pipewire-pulse pipewire-alsa wireplumber rtkit networkmanager
         noto-fonts noto-fonts-emoji ttf-jetbrains-mono xdg-user-dirs chromium)
 case $desktop in
+    omarchy)
+        exec /usr/lib/underlay/setup-omarchy "$user" ;;
     hyprland)
         title="Hyprland"
         packages=(hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk kitty fuzzel waybar mako
@@ -42,7 +44,7 @@ case $desktop in
                   gnome-text-editor gnome-backgrounds xdg-desktop-portal-gnome xdg-user-dirs-gtk)
         session="" ;;
     *)
-        echo "setup-desktop: hyprland, plasma or gnome" >&2; exit 2 ;;
+        echo "setup-desktop: omarchy, hyprland, plasma or gnome" >&2; exit 2 ;;
 esac
 
 say() { printf '\n  \033[1m%s\033[0m\n\n' "$1"; }
@@ -88,6 +90,8 @@ give() {
 }
 
 case $desktop in
+    omarchy)
+        exec /usr/lib/underlay/setup-omarchy "$user" ;;
     hyprland)
         give hyprland/hyprland.lua .config/hypr/hyprland.lua
         give hyprland/waybar.jsonc .config/waybar/config.jsonc

@@ -18,6 +18,8 @@ mod account;
 mod bus;
 #[cfg(target_os = "linux")]
 mod clipboard;
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+mod cutouts;
 #[cfg(target_os = "linux")]
 mod desk;
 #[cfg(target_os = "linux")]

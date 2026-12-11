@@ -14,7 +14,9 @@ import AppKit
 struct Options {
     var underlayd = ""
     var passthrough: [String] = []
-    var windowed = false
+    /// Explicit CLI/env override (`true` for `--windowed` / `UNDERLAY_WINDOWED=1`,
+    /// `false` for `--fullscreen`), or `nil` to follow saved UserDefaults (default full screen).
+    var windowedOverride: Bool?
     /// Show the first run's window, as a new install does.
     var onboarding = false
     /// Start behind the other apps, for a development run that should not
@@ -27,6 +29,9 @@ struct Options {
 
     static func parse(_ args: [String]) -> Options {
         var o = Options()
+        if let env = ProcessInfo.processInfo.environment["UNDERLAY_WINDOWED"] {
+            o.windowedOverride = (env == "1" || env.lowercased() == "true")
+        }
         if args.count == 1, Bundled.isBundle {
             o.bundled = true
             o.underlayd = Bundled.underlayd.path
@@ -36,7 +41,8 @@ struct Options {
         while let a = it.next() {
             switch a {
             case "--underlayd": o.underlayd = it.next() ?? ""
-            case "--windowed": o.windowed = true
+            case "--windowed": o.windowedOverride = true
+            case "--fullscreen": o.windowedOverride = false
             case "--onboarding": o.onboarding = true
             case "--background": o.background = true
             case "--ui-snapshots": o.snapshots = it.next()
@@ -69,8 +75,13 @@ struct Options {
             }
         }
         if o.snapshots != nil { return o }
+        if o.underlayd.isEmpty, Bundled.isBundle, o.passthrough.isEmpty {
+            o.bundled = true
+            o.underlayd = Bundled.underlayd.path
+            return o
+        }
         if o.underlayd.isEmpty {
-            FileHandle.standardError.write("usage: Underlay --underlayd PATH [--windowed] -- [underlayd arguments]\n".data(using: .utf8)!)
+            FileHandle.standardError.write("usage: Underlay --underlayd PATH [--windowed|--fullscreen] -- [underlayd arguments]\n".data(using: .utf8)!)
             exit(2)
         }
         return o
@@ -79,6 +90,7 @@ struct Options {
 
 final class App: NSObject, NSApplicationDelegate {
     let options: Options
+    var windowed: Bool
     var windows: [Int: ScreenWindow] = [:]
     var pacers: [Int: Pacer] = [:]
     var modes: [Int: ScreenMode] = [:]
@@ -134,7 +146,10 @@ final class App: NSObject, NSApplicationDelegate {
     var usr2: DispatchSourceSignal?
     var term: DispatchSourceSignal?
 
-    init(options: Options) { self.options = options }
+    init(options: Options) {
+        self.options = options
+        self.windowed = options.windowedOverride ?? UserDefaults.standard.bool(forKey: "windowed")
+    }
 
     func applicationDidFinishLaunching(_ note: Notification) {
         remote = Remote(app: self)
@@ -192,7 +207,7 @@ final class App: NSObject, NSApplicationDelegate {
         }
 
         NSApp.setActivationPolicy(.regular)
-        if !options.windowed {
+        if !windowed {
             // Nothing of macOS shows while the guest is in front.
             NSApp.presentationOptions = App.guestPresentation
         }
@@ -379,9 +394,10 @@ final class App: NSObject, NSApplicationDelegate {
     /// Tells the guest, through its agent, which part of each scanout the
     /// notch hides. A window (development) shows no notch.
     func sendNotches() {
+        guard let control else { return }
         let screens = Screens.current()
         for slot in 0..<Screens.count {
-            let n = options.windowed ? nil : screens[slot].flatMap(Screens.notch)
+            let n = windowed ? nil : screens[slot].flatMap(Screens.notch)
             control.send(Proto.notch(scanout: UInt32(slot), x: UInt32(n?.x ?? 0), y: 0,
                                      width: UInt32(n?.width ?? 0), height: UInt32(n?.height ?? 0)))
             if let n { NSLog("Underlay: scanout %d notch %dx%d at %d", slot, n.width, n.height, n.x) }
@@ -406,7 +422,7 @@ final class App: NSObject, NSApplicationDelegate {
                         changes.append(state(slot, mode, on: true))
                     }
                 } else if modes[slot] != mode {
-                    windows[slot]!.cover(screen)
+                    if !windowed { windows[slot]!.cover(screen) }
                     changes.append(state(slot, mode, on: true))
                 }
                 modes[slot] = mode
@@ -443,7 +459,7 @@ final class App: NSObject, NSApplicationDelegate {
         windows.values.forEach { $0.makeFirstResponder($0.view) }
         if NSApp.isActive {
             takePointer()
-        } else if !options.windowed {
+        } else if !windowed {
             // Becoming active calls cameBack(), which takes the pointer.
             NSApp.activate(ignoringOtherApps: true)
         }
@@ -465,7 +481,7 @@ final class App: NSObject, NSApplicationDelegate {
     func takePointer() {
         // Not while the settings show: the pointer is macOS's then, whatever
         // else (a change of screens, the menu bar coming back) asks.
-        guard !options.windowed, !away, !capture.on,
+        guard !windowed, !away, !capture.on,
               let w = (NSApp.keyWindow as? ScreenWindow) ?? windows.values.first, let screen = w.screen else { return }
         capture.begin(park: globalPoint(parkingPlace(on: screen)))
         windows.values.forEach { $0.view.overlay.show(true); $0.view.refreshCursor() }
@@ -541,11 +557,79 @@ final class App: NSObject, NSApplicationDelegate {
         return events.contains { $0.type == 2 && [6, 8, 11, 12].contains($0.code) }
     }
 
+    var windowTitle: String {
+        options.bundled ? Machines.current.name : "Omarchy"
+    }
+
+    func toggleWindowed() {
+        setWindowed(!windowed)
+    }
+
+    /// Switches live between full-screen covering mode and a resizable macOS
+    /// window without restarting the guest VM.
+    func setWindowed(_ newValue: Bool, persist: Bool = true) {
+        guard windowed != newValue else { return }
+        windowed = newValue
+        if persist {
+            UserDefaults.standard.set(newValue, forKey: "windowed")
+        }
+        if settings?.model.windowed != newValue {
+            settings?.model.windowed = newValue
+        }
+        hideEscape()
+        let screens = Screens.current()
+        if newValue {
+            windows.values.forEach { $0.view.input.releaseAll() }
+            releasePointer()
+            NSApp.presentationOptions = []
+            if away {
+                away = false
+                windows.values.forEach { $0.orderFront(nil) }
+                pacers.forEach { slot, pacer in windows[slot].map { pacer.attach(to: $0.view) } }
+            }
+            for (slot, win) in windows {
+                if let screen = screens[slot] ?? win.screen ?? NSScreen.main {
+                    win.setCovering(false, on: screen, title: windowTitle)
+                }
+                win.orderFront(nil)
+                win.view.refreshCursor()
+            }
+            if settings?.window.isVisible != true {
+                installMainMenu(false)
+                (windows.values.first { $0.screen == NSScreen.main } ?? windows.values.first)?.makeKeyAndOrderFront(nil)
+            }
+        } else {
+            if settings?.window.isVisible == true {
+                settingsFromLinux = true
+                away = true
+                for (slot, win) in windows {
+                    if let screen = screens[slot] ?? win.screen ?? NSScreen.main {
+                        win.setCovering(true, on: screen, title: windowTitle)
+                    }
+                    win.orderOut(nil)
+                }
+            } else {
+                installMainMenu(false)
+                NSApp.presentationOptions = App.guestPresentation
+                for (slot, win) in windows {
+                    if let screen = screens[slot] ?? win.screen ?? NSScreen.main {
+                        win.setCovering(true, on: screen, title: windowTitle)
+                    }
+                    win.makeKeyAndOrderFront(nil)
+                }
+                NSApp.activate(ignoringOtherApps: true)
+                takePointer()
+            }
+        }
+        sendNotches()
+    }
+
     func open(_ slot: Int, on screen: NSScreen) {
         let input = InputTranslator(scanout: slot) { [weak self] device, events in
             self?.sendInput(device, events)
         }
-        let win = ScreenWindow(screen: screen, input: input, capture: capture, covering: !options.windowed)
+        let win = ScreenWindow(screen: screen, input: input, capture: capture, covering: !windowed, title: windowTitle)
+        win.onCloseRequest = { NSApp.terminate(nil) }
         let pacer = Pacer(scanout: UInt32(slot), view: win.view) { [weak self] in self?.control.send($0) }
         pacers[slot] = pacer
         win.view.overlay.show(capture.on)
@@ -586,7 +670,7 @@ final class App: NSObject, NSApplicationDelegate {
         // The list of these has done its work, or was not wanted.
         escapeTimer?.invalidate()
         escapeTimer = nil
-        let ours: Set<UInt16> = [0x0C, 0x04, 0x2B, 0x01, 0x0F, 0x03, 0x11]
+        let ours: Set<UInt16> = [0x0C, 0x0D, 0x04, 0x2B, 0x01, 0x0F, 0x03, 0x11]
         guard ours.contains(e.keyCode) else { return false }
         // A held chord repeats; one press is one act.
         guard !e.isARepeat else { return true }
@@ -599,6 +683,8 @@ final class App: NSObject, NSApplicationDelegate {
                 stop()
             }
             hideEscape()
+        case 0x0D:
+            toggleWindowed()
         case 0x04:
             hideEscape()
             NSApp.hide(nil)
@@ -718,7 +804,7 @@ final class App: NSObject, NSApplicationDelegate {
         NSApp.activate()
         switch alert.runModal() {
         case .alertFirstButtonReturn:
-            if !options.windowed, !away { NSApp.presentationOptions = App.guestPresentation }
+            if !windowed, !away { NSApp.presentationOptions = App.guestPresentation }
             reboot()
         case .alertThirdButtonReturn:
             NSWorkspace.shared.activateFileViewerSelecting([Bundled.underlaydLog, Bundled.consoleLog])

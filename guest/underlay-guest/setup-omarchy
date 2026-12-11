@@ -1,0 +1,363 @@
+#!/bin/bash
+# Installs and provisions Omarchy Linux (aarch64) on an Underlay guest, while
+# keeping linux-underlay, systemd-boot, ext4 root growth, localhost port
+# forwarding, 120 Hz Venus/Zink GPU rendering, and MacBook notch integration.
+#
+# Modes:
+#   setup-omarchy --system-only     Pre-bake system packages and configuration
+#                                   (used by customize.sh during image build,
+#                                   or automatically before user setup).
+#   setup-omarchy USER              Finalize Omarchy for USER (runs system
+#                                   install first if not pre-baked), configure
+#                                   greetd login, and start the desktop.
+set -euo pipefail
+
+# Trust the two fingerprints published by the upstream omarchy-keyring package.
+OMARCHY_KEY_IDS=(
+    40DFB630FF42BCFFB047046CF0134EE680CAC571
+    0C370F6E842C95CE724A651F8421F6BC798B6132
+)
+OMARCHY_KEY_FILE="/usr/share/underlay/omarchy.asc"
+SYSTEM_STAMP="/var/lib/underlay/omarchy-system-installed"
+EXCLUDED_REGEX='^(linux-omarchy|linux-omarchy-headers|limine|limine-mkinitcpio-hook|limine-snapper-sync|omarchy-boot-secure|snapper|omasnap)$'
+
+say() { printf '\n  \033[1m%s\033[0m\n\n' "$1"; }
+
+is_live_systemd() {
+    [[ -d /run/systemd/system ]]
+}
+
+wait_for_network() {
+    for ((i = 0; i < 60; i++)); do
+        if getent hosts pkgs.omarchy.org >/dev/null 2>&1 || getent hosts arm-mirror.omarchy.org >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    return 1
+}
+
+configure_repositories() {
+    say "Configuring Omarchy aarch64 repositories and signing key..."
+    if [[ ! -d /etc/pacman.d/gnupg ]]; then
+        pacman-key --init >/dev/null
+        pacman-key --populate archlinuxarm >/dev/null || true
+    fi
+    pacman-key --add "$OMARCHY_KEY_FILE" >/dev/null
+    pacman-key --lsign-key "${OMARCHY_KEY_IDS[@]}" >/dev/null
+
+    if [[ -f /etc/pacman.d/mirrorlist ]] && ! grep -q 'arm-mirror\.omarchy\.org' /etc/pacman.d/mirrorlist; then
+        cp -f /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.alarm.bak
+    fi
+    cat >/etc/pacman.d/mirrorlist <<'EOF'
+# Omarchy's mirror of Arch Linux ARM (HTTPS), with ALARM fallback.
+Server = https://arm-mirror.omarchy.org/$arch/$repo
+Server = http://mirror.archlinuxarm.org/$arch/$repo
+EOF
+
+    cat >/etc/pacman.conf <<'EOF'
+[options]
+Color
+ILoveCandy
+VerbosePkgLists
+HoldPkg = pacman glibc
+IgnorePkg = linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure
+Architecture = aarch64
+CheckSpace
+ParallelDownloads = 5
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+
+# Underlay's packages, from the app (see /usr/lib/underlay/sync-repo).
+[underlay]
+SigLevel = Optional TrustAll
+Server = file:///var/lib/underlay/repo
+
+[omarchy]
+Server = https://pkgs.omarchy.org/edge/$arch
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+[alarm]
+Include = /etc/pacman.d/mirrorlist
+
+[aur]
+Include = /etc/pacman.d/mirrorlist
+EOF
+
+    /usr/lib/underlay/ensure-pacman-underlay
+}
+
+ensure_nosme_cmdline() {
+    # Prevent SIGILL on Apple M4 processors where HVF exposes SME without SVE;
+    # harmless on M1/M2/M3.
+    local entry
+    shopt -s nullglob
+    for entry in /boot/loader/entries/arch*.conf; do
+        if grep -q '^options ' "$entry" && ! grep -q '\barm64\.nosme\b' "$entry"; then
+            sed -i 's/^options .*/& arm64.nosme/' "$entry"
+        fi
+    done
+    shopt -u nullglob
+}
+
+install_system() {
+    wait_for_network || {
+        say "Network is unreachable. Check your Mac's internet connection and retry."
+        return 1
+    }
+
+    configure_repositories
+
+    say "Installing Omarchy core packages (this downloads several gigabytes)..."
+    local pflags=(--noconfirm)
+    [[ ! -t 1 || ${TERM:-} == "dumb" ]] && pflags+=(--noprogressbar)
+    pacman -Syu "${pflags[@]}"
+
+    pacman -S "${pflags[@]}" --needed \
+        --overwrite '/etc/nsswitch.conf,/etc/systemd/system/systemd-user-sessions.service' \
+        base-devel git sudo omarchy-keyring archlinuxarm-keyring \
+        omarchy-settings-dev lua51 luarocks omarchy-nvim omarchy-dev
+
+    /usr/lib/underlay/ensure-pacman-underlay
+
+    local wanted=() available=() unavailable=() pkg
+    local defaults
+    defaults=$(OMARCHY_PATH=/usr/share/omarchy /usr/share/omarchy/bin/omarchy-pkg-defaults aarch64)
+    mapfile -t wanted <<<"$defaults"
+    for pkg in "${wanted[@]}"; do
+        [[ -n $pkg && ! $pkg =~ $EXCLUDED_REGEX ]] || continue
+        # ex-vi-compat already supplies vi on some Arch Linux ARM guests.
+        if [[ $pkg == vi ]] && pacman -Qq ex-vi-compat >/dev/null 2>&1; then
+            continue
+        fi
+        if pacman -Sp --print-format '%n' "$pkg" >/dev/null 2>&1; then
+            available+=("$pkg")
+        else
+            unavailable+=("$pkg")
+        fi
+    done
+
+    if (( ${#unavailable[@]} > 0 )); then
+        echo "setup-omarchy: skipping packages unavailable on aarch64: ${unavailable[*]}" >&2
+    fi
+
+    for pkg in hyprland greetd quickshell; do
+        if ! printf '%s\n' "${available[@]}" | grep -Fx "$pkg" >/dev/null; then
+            echo "setup-omarchy: required package missing from defaults: $pkg" >&2
+            return 1
+        fi
+    done
+    say "Installing Omarchy desktop & developer packages (${#available[@]} packages)..."
+    pacman -S "${pflags[@]}" --needed "${available[@]}"
+
+    /usr/lib/underlay/ensure-pacman-underlay
+
+    say "Applying Omarchy system configuration..."
+    install -d -m 0755 /var/lib/omarchy /var/lib/omarchy/image
+    printf 'format=1\nplatform=aarch64\nbuilder=underlay-omarchy\nchannel=edge\nbuilt=%s\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >/var/lib/omarchy/image/target
+    chmod 0644 /var/lib/omarchy/image/target
+
+    env PATH="/usr/share/omarchy/bin:/usr/local/sbin:/usr/local/bin:/usr/bin" \
+        HOME=/root TERM=dumb LANG=en_US.UTF-8 \
+        OMARCHY_PATH=/usr/share/omarchy \
+        OMARCHY_INSTALL=/usr/share/omarchy/install \
+        OMARCHY_INSTALL_LOG_FILE=/var/log/omarchy-install.log \
+        OMARCHY_SNAPPER_CONFIGURE_TEST=1 \
+        OMARCHY_FIREWALL_RULES_ONLY=1 \
+        /usr/bin/omarchy-apply-system --defer-provisioning --first-install
+
+    # Re-assert Underlay's repository priority and kernel IgnorePkg after Omarchy scripts.
+    /usr/lib/underlay/ensure-pacman-underlay
+
+    # Keep greetd disabled during --system-only so firstboot owns tty1 on first boot;
+    # setup-omarchy USER enables and starts greetd once the user account is ready.
+    systemctl disable greetd.service >/dev/null 2>&1 || true
+
+    # Root is ext4 (for systemd-repart growth and Underlay LUKS reencryption), so snapper timers stay off.
+    systemctl disable snapper-cleanup.timer snapper-timeline.timer >/dev/null 2>&1 || true
+
+    # Allow Underlay's host-side gvproxy (192.168.127.0/24) through UFW so macOS
+    # localhost port forwarding reaches servers listening inside Omarchy.
+    if command -v ufw >/dev/null 2>&1; then
+        ufw allow in from 192.168.127.0/24 comment 'allow-underlay-host-forward' >/dev/null 2>&1 || true
+        if [[ -f /etc/ufw/ufw.conf ]]; then
+            sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+        fi
+        systemctl enable ufw.service >/dev/null 2>&1 || true
+    fi
+
+    systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
+    systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service >/dev/null 2>&1 || true
+
+    # Remove ntsync autoload if linux-underlay was built without CONFIG_NTSYNC,
+    # keeping systemd-modules-load.service clean on boot.
+    local kver
+    kver=$(ls /usr/lib/modules 2>/dev/null | head -n 1 || true)
+    if [[ -n $kver && -f /etc/modules-load.d/ntsync.conf ]] && ! modinfo -k "$kver" ntsync >/dev/null 2>&1; then
+        rm -f /etc/modules-load.d/ntsync.conf
+    fi
+
+    ensure_nosme_cmdline
+    install -Dm644 /dev/null /etc/underlay/session
+
+    mkdir -p "${SYSTEM_STAMP%/*}"
+    touch "$SYSTEM_STAMP"
+    say "Omarchy system layer is installed."
+}
+
+seed_skel() {
+    local user="$1" home="$2"
+    [[ -d /etc/skel ]] || return 0
+    # Copy any missing /etc/skel entries into $home without overwriting user files.
+    (
+        cd /etc/skel
+        find . -mindepth 1 | while IFS= read -r rel; do
+            rel="${rel#./}"
+            dst="$home/$rel"
+            if [[ -d $rel ]]; then
+                if [[ ! -e $dst ]]; then
+                    install -d -m 0755 -o "$user" -g "$user" "$dst"
+                fi
+            elif [[ -L $rel ]]; then
+                if [[ ! -e $dst && ! -L $dst ]]; then
+                    cp -P "$rel" "$dst"
+                    chown -h "$user:$user" "$dst"
+                fi
+            elif [[ -f $rel ]]; then
+                if [[ ! -e $dst ]]; then
+                    install -Dm"$(stat -c '%a' "$rel")" -o "$user" -g "$user" "$rel" "$dst"
+                fi
+            fi
+        done
+    )
+    chown "$user:$user" "$home"
+}
+
+grant_user_groups() {
+    local user="$1" grp
+    local groups=(wheel video input audio)
+    if [[ -f /var/lib/omarchy/provisioning/groups ]]; then
+        while IFS= read -r grp; do
+            [[ -n $grp ]] && groups+=("$grp")
+        done </var/lib/omarchy/provisioning/groups
+    fi
+    for grp in "${groups[@]}"; do
+        if getent group "$grp" >/dev/null 2>&1; then
+            usermod -aG "$grp" "$user" >/dev/null 2>&1 || true
+        fi
+    done
+}
+
+provision_user() {
+    local user="$1"
+    local home
+    home=$(getent passwd "$user" | cut -d: -f6)
+    [[ -n $home && -d $home ]] || { echo "setup-omarchy: no home directory for $user" >&2; exit 2; }
+
+    if [[ ! -f $SYSTEM_STAMP || ! -d /usr/share/omarchy ]]; then
+        install_system
+    fi
+
+    # Run deferred hardware steps if queued during pre-bake (non-fatal when offline).
+    if [[ -f /var/lib/omarchy/image/deferred-steps && -x /usr/share/omarchy/bin/omarchy-provision-hardware ]]; then
+        OMARCHY_PATH=/usr/share/omarchy /usr/share/omarchy/bin/omarchy-provision-hardware >/dev/null 2>&1 || true
+    fi
+
+    say "Configuring Omarchy for $user..."
+    seed_skel "$user" "$home"
+    grant_user_groups "$user"
+
+    runuser -u "$user" -- env \
+        HOME="$home" \
+        USER="$user" \
+        LOGNAME="$user" \
+        LANG="${LANG:-en_US.UTF-8}" \
+        PATH="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin" \
+        OMARCHY_PATH="/usr/share/omarchy" \
+        OMARCHY_INSTALL="/usr/share/omarchy/install" \
+        /usr/bin/omarchy-provision-user --first-install
+
+    # Underlay renders on the Mac's GPU at 120 Hz via Venus + KosmicKrisp + Zink.
+    # On initial setup, lift vm-no-animations.sh's CPU-VM overrides and delegate
+    # idle display sleep to macOS via Omarchy's native stay-awake indicator.
+    local init_marker="$home/.local/state/underlay/omarchy-initialized"
+    if [[ ! -e $init_marker ]]; then
+        rm -f "$home/.local/state/omarchy/toggles/hypr/no-animations.lua" \
+              "$home/.local/state/omarchy/toggles/hypr/window-opaque.lua"
+        install -d -m 0755 "$home/.local/state/omarchy/indicators"
+        touch "$home/.local/state/omarchy/indicators/stay-awake"
+        install -d -m 0755 "${init_marker%/*}"
+        touch "$init_marker"
+    fi
+
+    install -Dm644 /usr/share/underlay/desktop/omarchy/zz-underlay.lua \
+        "$home/.local/state/omarchy/toggles/hypr/zz-underlay.lua"
+    chown -R "$user:$user" "$home/.local" "$home/.config" 2>/dev/null || true
+
+    # Hand login and autologin over from tty1 getty to Omarchy's greetd.
+    local autologin=0
+    local tty_dropin="/etc/systemd/system/getty@tty1.service.d/50-underlay-autologin.conf"
+    if grep -qs -- "--autologin $user " "$tty_dropin" 2>/dev/null; then
+        autologin=1
+    elif grep -qs '^\[initial_session\]' /etc/greetd/config.toml 2>/dev/null &&
+         grep -qs "^user = \"$user\"" /etc/greetd/config.toml 2>/dev/null; then
+        autologin=1
+    fi
+    if [[ -f $tty_dropin ]]; then
+        rm -f "$tty_dropin"
+        rmdir /etc/systemd/system/getty@tty1.service.d 2>/dev/null || true
+    fi
+
+    if (( autologin )); then
+        /usr/share/omarchy/bin/omarchy-system-login "$user" --autologin
+    else
+        /usr/share/omarchy/bin/omarchy-system-login "$user"
+    fi
+
+    install -Dm644 /dev/null /etc/underlay/session
+    /usr/lib/underlay/ensure-pacman-underlay
+
+    systemctl disable systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service >/dev/null 2>&1 || true
+    systemctl enable NetworkManager.service systemd-resolved.service greetd.service >/dev/null 2>&1 || true
+
+    if is_live_systemd; then
+        systemctl daemon-reload
+        if systemctl is-active --quiet systemd-networkd.service; then
+            systemctl stop 'systemd-networkd*.socket' systemd-networkd.service >/dev/null 2>&1 || true
+        fi
+        systemctl restart systemd-resolved.service >/dev/null 2>&1 || true
+        if [[ -e /run/systemd/resolve/stub-resolv.conf ]]; then
+            ln -sfn ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+        fi
+        systemctl restart NetworkManager.service >/dev/null 2>&1 || true
+        if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw.service; then
+            ufw reload >/dev/null 2>&1 || true
+        fi
+        # Re-sync Touch ID PAM, clock/timezone, and display-cutouts.json.
+        systemctl restart underlay-agent.service >/dev/null 2>&1 || true
+        systemctl start --no-block greetd.service
+    fi
+
+    say "Omarchy is ready."
+}
+
+case "${1:-}" in
+    --system-only)
+        (( $# == 1 )) || { echo "Usage: setup-omarchy --system-only | setup-omarchy USER" >&2; exit 2; }
+        install_system
+        ;;
+    "" | -*)
+        echo "Usage: setup-omarchy --system-only | setup-omarchy USER" >&2
+        exit 2
+        ;;
+    *)
+        (( $# == 1 )) || { echo "Usage: setup-omarchy --system-only | setup-omarchy USER" >&2; exit 2; }
+        provision_user "$1"
+        ;;
+esac

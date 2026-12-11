@@ -9,7 +9,7 @@
 # choice.
 pkgname=underlay-guest
 pkgver=1
-pkgrel=19
+pkgrel=24
 pkgdesc="Settings for Arch Linux ARM running under Underlay"
 arch=('any')
 url="https://github.com/seg6/underlay"
@@ -35,9 +35,15 @@ source=('50-underlay-mesa.conf'
         'mount-shares'
         'underlay-shares.service'
         'setup-desktop'
+        'setup-omarchy'
+        'ensure-pacman-underlay'
+        '99-underlay-pacman.hook'
+        'greetd-mesa.conf'
+        'zz-underlay-mkinitcpio.conf'
+        'omarchy-keyring.pub'
         'underlay-session.sh'
         'chromium-flags.conf')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm644 50-underlay-mesa.conf "$pkgdir/etc/environment.d/50-underlay-mesa.conf"
@@ -59,6 +65,14 @@ package() {
   install -Dm644 underlay-shares.service "$pkgdir/usr/lib/systemd/system/underlay-shares.service"
   install -Dm644 chromium-flags.conf "$pkgdir/etc/chromium-flags.conf"
   install -Dm755 setup-desktop "$pkgdir/usr/lib/underlay/setup-desktop"
+  install -Dm755 setup-omarchy "$pkgdir/usr/lib/underlay/setup-omarchy"
+  install -Dm755 ensure-pacman-underlay "$pkgdir/usr/lib/underlay/ensure-pacman-underlay"
+  install -Dm644 99-underlay-pacman.hook "$pkgdir/usr/share/libalpm/hooks/99-underlay-pacman.hook"
+  install -Dm644 greetd-mesa.conf "$pkgdir/usr/lib/systemd/system/greetd.service.d/50-underlay-mesa.conf"
+  install -Dm644 zz-underlay-mkinitcpio.conf "$pkgdir/etc/mkinitcpio.conf.d/zz-underlay.conf"
+  install -Dm644 omarchy-keyring.pub "$pkgdir/usr/share/underlay/omarchy.asc"
+  install -d "$pkgdir/usr/share/omarchy-platform"
+  ln -s /run/underlay/display-cutouts.json "$pkgdir/usr/share/omarchy-platform/display-cutouts.json"
   install -Dm644 underlay-session.sh "$pkgdir/etc/profile.d/underlay-session.sh"
   # A tree, which source= cannot name: straight from beside this file.
   (cd "$startdir/desktop" && find . -type f -exec install -Dm644 {} "$pkgdir/usr/share/underlay/desktop/{}" \;)

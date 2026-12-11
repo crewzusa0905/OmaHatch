@@ -1,0 +1,136 @@
+#!/bin/bash
+# Ensures /etc/pacman.conf always keeps Underlay's local package repository
+# ([underlay]) ahead of every distribution repository, and keeps linux-underlay
+# and systemd-boot protected when Omarchy's repositories are configured.
+#
+# Idempotent: run at package install/upgrade, by underlay-repo.service on boot,
+# and by a libalpm hook whenever pacman or omarchy* packages update.
+set -euo pipefail
+
+conf="${1:-/etc/pacman.conf}"
+
+mkdir -p /var/lib/underlay/repo /var/lib/pacman/sync
+if [[ ! -e /var/lib/underlay/repo/underlay.db ]]; then
+    tar -czf /var/lib/underlay/repo/underlay.db -T /dev/null
+fi
+if [[ ! -e /var/lib/pacman/sync/underlay.db ]]; then
+    install -Dm644 /var/lib/underlay/repo/underlay.db /var/lib/pacman/sync/underlay.db
+fi
+
+[[ -f $conf ]] || exit 0
+
+omarchy_present=0
+if [[ -d /usr/share/omarchy ]] || grep -q '^\[omarchy\]' "$conf"; then
+    omarchy_present=1
+fi
+
+aur_mirror=0
+if [[ -f /etc/pacman.d/mirrorlist ]] && grep -q 'arm-mirror\.omarchy\.org' /etc/pacman.d/mirrorlist; then
+    aur_mirror=1
+fi
+
+tmp="${conf}.underlay.$$"
+awk -v omarchy="$omarchy_present" -v aur_mirror="$aur_mirror" '
+BEGIN {
+    in_section = ""
+    skip_underlay = 0
+    inserted_underlay = 0
+    saw_ignore = 0
+    saw_aur = 0
+    protected = "linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure"
+    n_prot = split(protected, prot_arr, " ")
+}
+
+function emit_ignore(existing,    i, n, arr, seen, out) {
+    out = ""
+    n = split(existing, arr, /[[:space:]]+/)
+    for (i = 1; i <= n; i++) {
+        if (arr[i] != "" && !seen[arr[i]]++) {
+            out = (out == "" ? arr[i] : out " " arr[i])
+        }
+    }
+    for (i = 1; i <= n_prot; i++) {
+        if (!seen[prot_arr[i]]++) {
+            out = (out == "" ? prot_arr[i] : out " " prot_arr[i])
+        }
+    }
+    print "IgnorePkg = " out
+}
+
+function flush_options_end() {
+    if (in_section == "[options]" && omarchy == 1 && !saw_ignore) {
+        emit_ignore("")
+        saw_ignore = 1
+    }
+}
+
+/^\[[^]]+\][[:space:]]*$/ {
+    sec = $0
+    sub(/[[:space:]]+$/, "", sec)
+    flush_options_end()
+
+    if (sec == "[underlay]") {
+        skip_underlay = 1
+        in_section = sec
+        next
+    }
+    skip_underlay = 0
+
+    if (sec != "[options]" && !inserted_underlay) {
+        print "# Underlay'\''s packages, from the app (see /usr/lib/underlay/sync-repo)."
+        print "[underlay]"
+        print "SigLevel = Optional TrustAll"
+        print "Server = file:///var/lib/underlay/repo"
+        print ""
+        inserted_underlay = 1
+    }
+    if (sec == "[aur]") {
+        saw_aur = 1
+    }
+    in_section = sec
+    print
+    next
+}
+
+{
+    if (skip_underlay) {
+        next
+    }
+    if ($0 ~ /^# Underlay'\''s packages, from the app/) {
+        next
+    }
+    if (in_section == "[options]" && omarchy == 1 && $0 ~ /^[[:space:]]*#?[[:space:]]*IgnorePkg[[:space:]]*=/) {
+        if ($0 ~ /^[[:space:]]*IgnorePkg[[:space:]]*=/) {
+            val = $0
+            sub(/^[[:space:]]*IgnorePkg[[:space:]]*=[[:space:]]*/, "", val)
+            emit_ignore(val)
+            saw_ignore = 1
+            next
+        }
+    }
+    print
+}
+
+END {
+    flush_options_end()
+    if (!inserted_underlay) {
+        print ""
+        print "# Underlay'\''s packages, from the app (see /usr/lib/underlay/sync-repo)."
+        print "[underlay]"
+        print "SigLevel = Optional TrustAll"
+        print "Server = file:///var/lib/underlay/repo"
+    }
+    if (omarchy == 1 && aur_mirror == 1 && !saw_aur) {
+        print ""
+        print "[aur]"
+        print "Include = /etc/pacman.d/mirrorlist"
+    }
+}
+' "$conf" >"$tmp"
+
+chmod 0644 "$tmp"
+if ! cmp -s "$tmp" "$conf"; then
+    mv -f "$tmp" "$conf"
+else
+    rm -f "$tmp"
+fi

@@ -37,6 +37,7 @@ USERNAME=
 PASSWORD_HASH=
 SSH_KEY=
 TARBALL_URL=http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+MIRROR_URL=
 ESP_MIB=512
 EXTRA_PACKAGES=
 ROOT_SSH_KEY=
@@ -110,6 +111,7 @@ cp /etc/resolv.conf /mnt/etc/resolv.conf
 chr() { chroot /mnt /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LANG=C.UTF-8 "$@"; }
 
 log "updating"
+[ -n "$MIRROR_URL" ] && echo "Server = $MIRROR_URL" > /mnt/etc/pacman.d/mirrorlist
 chr pacman-key --init >/dev/null
 chr pacman-key --populate archlinuxarm >/dev/null
 # Ours replaces the stock kernel (whose /boot files were never extracted),

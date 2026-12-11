@@ -2,9 +2,9 @@
 // from a script. Off unless UNDERLAY_UI names a FIFO; each line written to
 // it is one act:
 //
-//   onboard NAME PASSWORD [plasma|hyprland|gnome]
+//   onboard NAME PASSWORD [omarchy|plasma|hyprland|gnome]
 //                           fill in the first run's window and start
-//   settings | linux | mac | suspend | restart | stop | keys
+//   settings | linux | mac | windowed | suspend | restart | stop | keys
 //   blink [fix]             the guest's windows away for three seconds
 //   shot FILE               a picture of the main screen (screencapture)
 //   snap DIR                each screen's newest frame and the guest's cursor, as PNGs
@@ -19,7 +19,7 @@ final class Remote {
         guard let path = env["UNDERLAY_UI"] else { return nil }
         if let a = env["UNDERLAY_ACCOUNT"]?.split(separator: " ").map(String.init), a.count >= 2 {
             app.firstAccount = FirstAccount(name: a[0], password: a[1], autologin: true,
-                                            desktop: a.count > 2 ? Desktop(name: a[2]) ?? .none : .none,
+                                            desktop: a.count > 2 ? Desktop(name: a[2]) ?? .omarchy : .omarchy,
                                             host: a.count > 3 ? a[3] : "")
         }
         Thread.detachNewThread {
@@ -39,10 +39,11 @@ final class Remote {
         NSLog("Underlay: remote: %@", w.first ?? "")
         switch w.first {
         case "onboard" where w.count >= 3:
-            app.onboarding?.fill(name: w[1], password: w[2], desktop: w.count > 3 ? Desktop(name: w[3]) ?? .none : .none)
+            app.onboarding?.fill(name: w[1], password: w[2], desktop: w.count > 3 ? Desktop(name: w[3]) ?? .omarchy : .omarchy)
         case "settings": app.showSettings()
         case "linux": app.goToLinux()
         case "mac": NSApp.hide(nil)
+        case "windowed": app.toggleWindowed()
         case "suspend": app.suspendGuest()
         case "restart": app.restartGuest()
         case "stop": app.stop()

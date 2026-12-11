@@ -34,6 +34,7 @@ final class SettingsModel: ObservableObject {
     @Published var followTimeZone: Bool { didSet { d.set(followTimeZone, forKey: "followTimeZone"); onPrefs() } }
     @Published var followScrolling: Bool { didSet { d.set(followScrolling, forKey: "followScrolling"); onPrefs() } }
     @Published var guestSleepsMac: Bool { didSet { d.set(guestSleepsMac, forKey: "guestSleepsMac") } }
+    @Published var windowed: Bool { didSet { onWindowed(windowed) } }
     @Published var hud: Bool { didSet { d.set(hud, forKey: "hud"); onHUD() } }
     @Published var startAtLogin: Bool { didSet { if startAtLogin != Config.startAtLogin { Config.startAtLogin = startAtLogin } } }
 
@@ -52,6 +53,7 @@ final class SettingsModel: ObservableObject {
 
     var onPrefs: () -> Void = {}
     var onHUD: () -> Void = {}
+    var onWindowed: (Bool) -> Void = { _ in }
     var onRestart: () -> Void = {}
     var onLogs: () -> Void = {}
     /// Shut the running machine down and open the app on this one.
@@ -74,6 +76,7 @@ final class SettingsModel: ObservableObject {
         followTimeZone = flag("followTimeZone", true)
         followScrolling = flag("followScrolling", true)
         guestSleepsMac = SleepWatch.guestSleepsMac
+        windowed = d.bool(forKey: "windowed")
         hud = d.bool(forKey: "hud")
         startAtLogin = Config.startAtLogin
     }
@@ -96,6 +99,8 @@ final class SettingsModel: ObservableObject {
         if used != diskUsed { diskUsed = used }
         let h = d.bool(forKey: "hud")
         if h != hud { hud = h }
+        let w = d.bool(forKey: "windowed")
+        if w != windowed { windowed = w }
         let all = Machines.all
         if all != machines { machines = all }
     }
@@ -524,6 +529,7 @@ private struct KeysTab: View {
         Form {
             Section {
                 key("H", "Back to macOS, and back to Linux")
+                key("W", "Switch between window and full screen")
                 key(",", "Settings")
                 key("S", "Suspend Linux")
                 key("R", "Restart Linux")
@@ -575,6 +581,10 @@ private struct AdvancedTab: View {
     var body: some View {
         Form {
             Section {
+                Toggle(isOn: $model.windowed) {
+                    Text("Windowed mode")
+                    Text("Run Omarchy in a resizable macOS window instead of full screen. Also toggled live with ⌃⌥⌘W.")
+                }
                 Toggle(isOn: $model.hud) {
                     Text("Frame statistics")
                     Text("Frame rate and stutter in a corner of the screen.")
