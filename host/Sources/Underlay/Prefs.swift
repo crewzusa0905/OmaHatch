@@ -7,6 +7,26 @@
 //   defaults write <bundle id> followScrolling -bool NO
 import Foundation
 
+func migrateOmaHatchDefaults(in defaults: UserDefaults, from oldDomain: String, to newDomain: String) {
+    let migrated = "didMigrateUnderlayDefaults"
+    let current = defaults.persistentDomain(forName: newDomain) ?? [:]
+    guard current[migrated] == nil,
+          let legacy = defaults.persistentDomain(forName: oldDomain) else { return }
+
+    // Permission prompts belong to the signed app. Bring over user preferences
+    // and the settings Machines.adopt() still reads for older disks.
+    let keys = [
+        "machine", "windowed", "hud", "cpus", "memoryMiB", "diskGiB", "shares",
+        "clipboard", "clipboardToLinux", "clipboardToMac", "forwardPorts", "openOnMac",
+        "followTimeZone", "followScrolling", "guestSleepsMac", "awakeWhilePlaying",
+        "noticesOnMac", "mediaInLinux", "touchID", "macApps",
+    ]
+    for key in keys where current[key] == nil {
+        if let value = legacy[key] { defaults.set(value, forKey: key) }
+    }
+    defaults.set(true, forKey: migrated)
+}
+
 final class MacPrefs {
     private let send: (Data) -> Void
     private var observers: [NSObjectProtocol] = []

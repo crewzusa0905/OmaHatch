@@ -42,9 +42,17 @@ final class DiskLock: ObservableObject {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: volume]
     }
 
-    private static func deleteKey(for volume: String) {
-        SecItemDelete(query(volume, service: service) as CFDictionary)
-        SecItemDelete(query(volume, service: legacyService) as CFDictionary)
+    @discardableResult
+    private static func deleteKey(for volume: String) -> Bool {
+        var deleted = true
+        for svc in [service, legacyService] {
+            let status = SecItemDelete(query(volume, service: svc) as CFDictionary)
+            if status != errSecSuccess, status != errSecItemNotFound {
+                NSLog("OmaHatch: could not remove a disk key (Keychain status %d)", status)
+                deleted = false
+            }
+        }
+        return deleted
     }
 
     static func key(for volume: String) -> Data? {
@@ -61,7 +69,6 @@ final class DiskLock: ObservableObject {
     }
 
     private static func store(_ key: Data, for volume: String) -> Bool {
-        deleteKey(for: volume)
         var q = query(volume)
         q[kSecValueData] = key
         q[kSecAttrLabel] = "OmaHatch: the key of Linux's disk"
@@ -101,10 +108,10 @@ final class DiskLock: ObservableObject {
 
     /// Takes this Mac's key out of the keychain; the passphrase is then
     /// the only way in.
-    func forgetKey() {
-        guard case .encrypted(let volume) = state else { return }
-        DiskLock.deleteKey(for: volume)
+    func forgetKey() -> Bool {
+        guard case .encrypted(let volume) = state, DiskLock.deleteKey(for: volume) else { return false }
         hasKey = false
+        return true
     }
 
     // The agent's part.

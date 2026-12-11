@@ -294,6 +294,7 @@ private struct EncryptionSection: View {
     @ObservedObject var model: SettingsModel
     @ObservedObject var lock = DiskLock.shared
     @State private var asking = false
+    @State private var forgetFailed = false
     @State private var first = ""
     @State private var second = ""
 
@@ -331,7 +332,9 @@ private struct EncryptionSection: View {
                 }
             case .encrypted:
                 LabeledContent {
-                    if lock.hasKey { Button("Forget This Mac's Key") { lock.forgetKey() } }
+                    if lock.hasKey {
+                        Button("Forget This Mac's Key") { forgetFailed = !lock.forgetKey() }
+                    }
                 } label: {
                     Text("The disk is encrypted")
                     Text(lock.hasKey
@@ -346,6 +349,11 @@ private struct EncryptionSection: View {
                     Text(why)
                 }
             }
+        }
+        .alert("Could not forget this Mac’s key", isPresented: $forgetFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The keychain could not remove every saved copy of the disk key. Try again.")
         }
         .sheet(isPresented: $asking) {
             VStack(alignment: .leading, spacing: 12) {

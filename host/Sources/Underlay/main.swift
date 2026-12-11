@@ -845,6 +845,9 @@ final class App: NSObject, NSApplicationDelegate {
 }
 
 let options = Options.parse(CommandLine.arguments)
+if options.bundled, Bundle.main.bundleIdentifier == "io.github.crewzusa0905.omahatch" {
+    migrateOmaHatchDefaults(in: .standard, from: "io.github.seg6.underlay", to: "io.github.crewzusa0905.omahatch")
+}
 if options.bundled {
     // What the app says of itself, beside underlayd's and the console's
     // logs: opened from the Finder it has nowhere else to say it.
