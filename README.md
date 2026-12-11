@@ -9,6 +9,8 @@
   <span lang="ja">Underlay ベースの非公式 macOS アプリ</span>
 </p>
 
+Omarchy on Mac 0.1.0 includes Underlay 0.1.4 (upstream commit `fd8d84d`).
+
 ## How it works
 
 Omarchy on Mac runs the Omarchy desktop in a Linux virtual machine on

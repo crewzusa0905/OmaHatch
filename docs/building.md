@@ -162,14 +162,14 @@ from the repository alone:
 To release, set the version in `Cargo.toml`, push, and push a tag:
 
 ```sh
-git tag v0.1.3 && git push origin v0.1.3
+git tag v0.1.0 && git push origin v0.1.0
 ```
 
 The workflow attaches the image to a draft release. Publish the draft
 when the run has passed:
 
 ```sh
-gh release edit v0.1.3 --draft=false --latest
+gh release edit v0.1.0 --draft=false --latest
 ```
 
 Run by hand (`gh workflow run build.yml`), the workflow leaves the image
