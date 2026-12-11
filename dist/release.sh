@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes target/Omarchy.dmg as a GitHub release of the commit it was
+# Publishes target/Omarchy on Mac.dmg as a GitHub release of the commit it was
 # built from.
 #
 #   dist/release.sh [-n NOTES.md] [-d]
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
         *) echo "usage: release.sh [-n NOTES.md] [-d]" >&2; exit 2 ;;
     esac
 done
-dmg=target/Omarchy.dmg
+dmg="target/Omarchy on Mac.dmg"
 [ -f "$dmg" ] || { echo "no $dmg: run dist/bundle.sh and dist/dmg.sh" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "the tree has changes" >&2; exit 1; }
 # A workflow's checkout is of a commit that was pushed.
@@ -37,21 +37,23 @@ body=$(mktemp)
 {
     [ -n "$notes" ] && cat "$notes" && echo
     cat <<NOTES
-**Install.** Open the image and drag Omarchy to Applications. macOS blocks
+Omarchy on Mac is an unofficial macOS app based on Underlay.
+
+**Install.** Open the image and drag Omarchy on Mac to Applications. macOS blocks
 the first launch; allow it with
 
-    xattr -dr com.apple.quarantine /Applications/Omarchy.app
+    xattr -dr com.apple.quarantine "/Applications/Omarchy on Mac.app"
 
 or under System Settings, Privacy & Security, Open Anyway. Apple silicon,
 macOS 26 or later.
 
-\`Omarchy.dmg\` sha256 \`$sum\`, built from $head.
+\`Omarchy on Mac.dmg\` sha256 \`$sum\`, built from $head.
 NOTES
 } > "$body"
 # A workflow builds a tag that exists, and names it: asked to place the
 # release at a commit, GitHub refuses a workflow's token whenever that
 # commit's workflows are not the default branch's.
 if [ -n "${GITHUB_ACTIONS:-}" ]; then at=(--verify-tag); else at=(--target "$(git rev-parse HEAD)"); fi
-gh release create "$tag" "$dmg" "${at[@]}" --title "Omarchy $version" \
+gh release create "$tag" "$dmg" "${at[@]}" --title "Omarchy on Mac $version" \
     --notes-file "$body" $kind
 rm -f "$body"

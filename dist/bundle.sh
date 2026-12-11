@@ -1,5 +1,5 @@
 #!/bin/bash
-# Assembles Omarchy.app: the app, underlayd, gvproxy and the underlay
+# Assembles Omarchy on Mac.app: the app, underlayd, gvproxy and the underlay
 # command as helpers, the
 # vendored libraries with every non-system library they load, the Vulkan
 # driver's manifest, the guest image packed for first run, our guest
@@ -8,7 +8,7 @@
 # Developer ID.
 #
 #   dist/bundle.sh [-i disk.img | -k Image -b builder.img] [-p packages-dir]
-#                  [-s shaders-dir] [-o target/Omarchy.app]
+#                  [-s shaders-dir] [-o target/Omarchy on Mac.app]
 #
 # Run vendor/build.sh and dist/dev-build.sh first. -i packs an image into
 # the bundle, some 500 MB of it. -k and -b put the image builder there
@@ -21,7 +21,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 prefix=$root/target/vendor/prefix
-image= kernel= builder= packages= shaders= app=$root/target/Omarchy.app
+image= kernel= builder= packages= shaders= app="$root/target/Omarchy on Mac.app"
 while getopts i:k:b:p:s:o: o; do
     case $o in i) image=$OPTARG ;; k) kernel=$OPTARG ;; b) builder=$OPTARG ;; p) packages=$OPTARG ;; s) shaders=$OPTARG ;; o) app=$OPTARG ;; *) exit 2 ;; esac
 done
@@ -39,7 +39,8 @@ cat > "$c/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>io.github.seg6.underlay</string>
-    <key>CFBundleName</key><string>Omarchy</string>
+    <key>CFBundleName</key><string>Omarchy on Mac</string>
+    <key>CFBundleDisplayName</key><string>Omarchy on Mac</string>
     <key>CFBundleExecutable</key><string>Omarchy</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>

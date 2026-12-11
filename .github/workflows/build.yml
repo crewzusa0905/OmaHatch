@@ -1,4 +1,4 @@
-# Builds Omarchy.dmg from the repository alone: the kernel, the guest
+# Builds Omarchy on Mac.dmg from the repository alone: the kernel, the guest
 # packages and the image builder on Linux, then the libraries, underlayd
 # and the app on the oldest macOS the app runs on. Nothing in the result
 # comes from anyone's own machine.
@@ -143,11 +143,11 @@ jobs:
           zstd -dc dist/shaders.tar.zst | tar -x -C target/shaders --strip-components 1
           dist/bundle.sh -k target/guest/Image -b target/guest/builder.img -p target/guest/pkgs -s target/shaders
           dist/dmg.sh
-          shasum -a 256 target/Omarchy.dmg
+          shasum -a 256 "target/Omarchy on Mac.dmg"
       - name: Nothing in it needs this machine or a newer macOS
         run: |
-          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/target/mnt" target/Omarchy.dmg
-          cd target/mnt/Omarchy.app/Contents
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/target/mnt" "target/Omarchy on Mac.dmg"
+          cd "target/mnt/Omarchy on Mac.app/Contents"
           test -s Resources/builder/customize.sh
           test -s Resources/builder/image.conf
           fail=0
@@ -168,8 +168,8 @@ jobs:
           exit $fail
       - uses: actions/upload-artifact@v7
         with:
-          name: Omarchy
-          path: target/Omarchy.dmg
+          name: Omarchy on Mac
+          path: target/Omarchy on Mac.dmg
           retention-days: 30
       - name: Draft release
         if: startsWith(github.ref, 'refs/tags/v')

@@ -2,24 +2,44 @@
   <img src="site/media/icon.png" width="128" alt="">
 </p>
 
-<h1 align="center">Omarchy</h1>
+<h1 align="center">Omarchy on Mac</h1>
 
 <p align="center">
-  The Omarchy desktop on an Apple silicon Mac, full screen, as a single Mac app.
+  An unofficial macOS app based on Underlay for running Omarchy on Apple silicon.
 </p>
 
-Omarchy runs the Omarchy desktop for ARM in a virtual machine and gives it the
-whole display, the keyboard and the trackpad. Linux renders on the Mac's
-GPU at the panel's refresh rate. macOS keeps running underneath and
-provides the drivers, the GPU and power management, and it is one
-keystroke away.
+## How it works
 
-There is nothing to install besides the app. On first launch Omarchy
-asks for a Linux account, prepares the bundled disk and boots Omarchy.
+Omarchy on Mac runs the Omarchy desktop in a Linux virtual machine on
+Apple silicon. macOS keeps running and presents the Linux desktop in
+a window or full screen.
+
+```text
+macOS app  ↔  Underlay virtual machine  ↔  Omarchy on Arch Linux ARM
+```
+
+- **Omarchy on Mac** is the macOS app you open. It manages your virtual
+  machines, presents the desktop, and passes keyboard and trackpad input
+  to Linux.
+- **Underlay** provides the virtualization engine. It connects the guest to
+  the Mac's graphics, audio and networking.
+- **Omarchy** runs inside the VM on Arch Linux ARM. It provides Hyprland,
+  the desktop configuration and the Linux apps you use.
+
+On first launch, the app asks you to create a Linux account and prepares
+a guest disk from a bundled image or from packages downloaded by the
+installer. Later launches reuse the same disk, where your Linux apps,
+settings and files are stored. You can share selected Mac folders and
+switch back to macOS with **Control–Option–Command–H**.
+
+Use `omarchy update` inside the VM to update the Linux desktop and its
+packages. Updates to Omarchy on Mac and its Underlay engine arrive in
+a new macOS app build. See [Architecture](docs/architecture.md) for the
+host and guest components.
 
 ## Features
 
-| Area | What Omarchy provides |
+| Area | What Omarchy on Mac provides |
 |---|---|
 | Display | A Wayland desktop at the panel's native resolution and 120 Hz, paced by the Mac's vsync. External displays are supported. |
 | Graphics | Vulkan 1.4 on the Mac's GPU through Venus and KosmicKrisp, and OpenGL 4.6 through Zink. |
@@ -48,21 +68,21 @@ asks for a Linux account, prepares the bundled disk and boots Omarchy.
 
 ## Installation
 
-1. Build `Omarchy.dmg` using the instructions below.
-2. Drag Omarchy to the Applications folder and open it.
+1. Build `Omarchy on Mac.dmg` using the instructions below.
+2. Drag Omarchy on Mac to the Applications folder and open it.
 3. On the first launch, open System Settings, go to Privacy & Security and
    choose Open Anyway.
 4. Follow the first-run window. Setup prepares the bundled guest or downloads the Omarchy system when using the installer build.
 
 ## Usage
 
-Every key goes to Linux. Omarchy reserves a small set of chords that use
+Every key goes to Linux. Omarchy on Mac reserves a small set of chords that use
 Control-Option-Command:
 
 | Shortcut | Action |
 |---|---|
-| ⌃⌥⌘H | Switch to macOS. Open Omarchy again to return to Linux. |
-| ⌃⌥⌘, | Open Omarchy's settings |
+| ⌃⌥⌘H | Switch to macOS. Open Omarchy on Mac again to return to Linux. |
+| ⌃⌥⌘, | Open Omarchy on Mac settings |
 | ⌃⌥⌘S | Suspend Linux and switch to macOS |
 | ⌃⌥⌘R | Restart Linux |
 | ⌃⌥⌘Q | Shut Linux down and quit |

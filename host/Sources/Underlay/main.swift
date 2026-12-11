@@ -561,7 +561,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     var windowTitle: String {
-        options.bundled ? Machines.current.name : "Omarchy"
+        options.bundled ? Machines.current.name : "Omarchy on Mac"
     }
 
     func toggleWindowed() {
@@ -767,7 +767,7 @@ final class App: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let alert = NSAlert()
             alert.messageText = "The guest is already running"
-            alert.informativeText = "Another program is using the guest's disk. Quit it, then open Omarchy again."
+            alert.informativeText = "Another program is using the guest's disk. Quit it, then open Omarchy on Mac again."
             alert.runModal()
         }
         vmGone()

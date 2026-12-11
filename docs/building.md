@@ -128,8 +128,8 @@ each run.
 
 ```sh
 dist/build-omarchy-image.sh -k Image -i builder.img -p pkgs
-dist/bundle.sh -i target/omarchy-disk.img -p pkgs   # target/Omarchy.app
-dist/dmg.sh                                       # target/Omarchy.dmg
+dist/bundle.sh -i target/omarchy-disk.img -p pkgs   # target/Omarchy on Mac.app
+dist/dmg.sh                                       # target/Omarchy on Mac.dmg
 ```
 
 The bundle contains:
@@ -156,7 +156,7 @@ from the repository alone:
    kernel package is cached until `guest/kernel` changes.
 2. On macOS 26, the oldest release the app runs on, the workflow builds
    the libraries, `underlayd` and the app, bundles them with the Linux
-   parts and makes `Omarchy.dmg`. It then checks that every library in
+   parts and makes `Omarchy on Mac.dmg`. It then checks that every library in
    the image loads and that nothing in it requires a newer macOS.
 
 To release, set the version in `Cargo.toml`, push, and push a tag:
@@ -186,7 +186,7 @@ updates. Without the secrets the bundle is signed ad hoc. The certificate in
 to `dist/bundle.sh -s`.
 
 `dist/release.sh [-n NOTES.md] [-d]` publishes a locally built
-`target/Omarchy.dmg` the same way. It requires a clean working tree
+`target/Omarchy on Mac.dmg` the same way. It requires a clean working tree
 whose `HEAD` matches `origin/main`.
 
 The website in `site/` is deployed to GitHub Pages by

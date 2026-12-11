@@ -157,7 +157,7 @@ final class ScreenWindow: NSWindow, NSWindowDelegate {
     /// Covering windows take the whole panel, the rows beside the notch
     /// included; macOS's own full screen stops below the notch. They sit
     /// above the menu bar, which the app hides while it is active.
-    init(screen: NSScreen, input: InputTranslator, capture: PointerCapture, covering: Bool, title: String = "Omarchy") {
+    init(screen: NSScreen, input: InputTranslator, capture: PointerCapture, covering: Bool, title: String = "Omarchy on Mac") {
         view = ScreenView(frame: NSRect(origin: .zero, size: screen.frame.size), input: input, capture: capture)
         super.init(contentRect: screen.frame,
                    styleMask: covering ? [.borderless] : [.titled, .resizable, .closable, .miniaturizable],
