@@ -10,7 +10,7 @@
 //   Contents/Resources/builder/builder.img      the builder's initramfs
 //   Contents/Resources/builder/build-image.sh   what the builder runs
 //
-// The result is kept as base.img beside the machines, so the next machine
+// The result is kept as omarchy-base.img beside the machines, so the next machine
 // is a copy of it (a clone, on APFS) and needs no network, and is made
 // anew once it is a month old: Arch's keys and mirrors move on.
 import Foundation
@@ -21,20 +21,23 @@ enum ImageBuild {
     private static var initrd: URL { dir.appendingPathComponent("builder.img") }
     private static var script: URL { dir.appendingPathComponent("build-image.sh") }
 
+    private static let profile = ["image.conf", "customize.sh"]
+
     static var available: Bool {
         let fm = FileManager.default
         return fm.fileExists(atPath: kernel.path) && fm.fileExists(atPath: initrd.path)
             && fm.fileExists(atPath: script.path)
+            && profile.allSatisfy { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }
     }
 
-    static var base: URL { Bundled.support.appendingPathComponent("base.img") }
+    static var base: URL { Bundled.support.appendingPathComponent("omarchy-base.img") }
 
     /// A base this old is made again when a machine is next made.
     private static let fresh: TimeInterval = 30 * 24 * 3600
 
     /// The size the builder partitions; a machine's disk is grown to its
     /// own size afterwards and the guest grows into it.
-    private static let size: UInt64 = 8 << 30
+    private static let size: UInt64 = 32 << 30
 
     private static let lock = NSLock()
     private static var children: [Process] = []
@@ -96,6 +99,9 @@ enum ImageBuild {
         }
         guard packages > 0 else { throw failure("the app has no guest packages") }
         try fm.copyItem(at: script, to: work.appendingPathComponent("share/build-image.sh"))
+        for name in profile {
+            try fm.copyItem(at: dir.appendingPathComponent(name), to: pkgs.deletingLastPathComponent().appendingPathComponent(name))
+        }
         let image = work.appendingPathComponent("Image")
         try ImagePack.unpack(kernel, to: image)
 
@@ -127,9 +133,14 @@ enum ImageBuild {
         vm.executableURL = Bundled.underlayd
         vm.arguments = ["--kernel", image.path, "--initrd", initrd.path, "--cmdline", "console=hvc0 quiet",
                         "--disk", dst.path, "--net", sock.path, "--share", "image=\(work.appendingPathComponent("share").path)",
-                        "--console", console.path, "--cpus", String(min(4, Bundled.cpus)), "--memory", "4096"]
+                        "--console", console.path, "--cpus", String(min(4, Bundled.cpus)), "--memory", "4096",
+                        "--icd", Bundled.icd.path]
         vm.standardOutput = FileHandle.nullDevice
-        vm.standardError = FileHandle.nullDevice
+        // What underlayd says for itself, for when it stops before the
+        // installer has a console to write to.
+        let errors = work.appendingPathComponent("underlayd.err")
+        fm.createFile(atPath: errors.path, contents: nil)
+        vm.standardError = (try? FileHandle(forWritingTo: errors)) ?? FileHandle.nullDevice
         try vm.run()
         lock.lock()
         children = [vm, gvproxy]
@@ -164,8 +175,25 @@ enum ImageBuild {
         }
         let lines = said(read())
         guard lines.contains("done") else {
-            let why = lines.last { $0.hasPrefix("FAILED: ") }.map { String($0.dropFirst("FAILED: ".count)) }
-            throw failure(why ?? "the installer stopped early; see \(console.path)")
+            if let why = lines.last(where: { $0.hasPrefix("FAILED: ") }) {
+                throw failure(String(why.dropFirst("FAILED: ".count)))
+            }
+            // underlayd's own words go into the log beside the console's,
+            // so the file named is there and says why.
+            let own = (try? String(contentsOf: errors, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let how = vm.terminationReason == .uncaughtSignal
+                ? "underlayd was stopped by signal \(vm.terminationStatus)"
+                : "underlayd left with status \(vm.terminationStatus)"
+            let note = "\n--- \(how)\n\(own)\n"
+            if let h = try? FileHandle(forWritingTo: console) {
+                h.seekToEndOfFile()
+                h.write(Data(note.utf8))
+                try? h.close()
+            } else {
+                try? Data(note.utf8).write(to: console)
+            }
+            let last = own.components(separatedBy: "\n").last { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            throw failure("the installer stopped early (\(last ?? how)); see \(console.path)")
         }
     }
 
@@ -177,7 +205,6 @@ enum ImageBuild {
             // "downloaded 123 of 456 MiB"
             let n = line.split(separator: " ").compactMap { Double($0) }
             guard n.count == 2 else { return (0.02, "Downloading the base system") }
-            // No size from the mirror: the megabytes alone.
             // No size from the mirror: the megabytes alone, against what
             // the download has weighed of late.
             guard n[1] > 0 else {

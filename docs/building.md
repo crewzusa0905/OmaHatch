@@ -23,8 +23,10 @@ On the Mac:
 - Apple silicon and macOS 26 or later
 - Xcode's command-line tools
 - Rust
+- Go
 - Homebrew packages: `meson ninja pkgconf llvm lld libepoxy vulkan-loader
-  vulkan-headers glslang`
+  vulkan-headers glslang spirv-tools spirv-headers spirv-llvm-translator
+  libclc lua zstd`
 
 For the guest kernel and packages:
 
@@ -146,14 +148,46 @@ Metal's shader cache before the desktop starts.
 
 ## Releases
 
+Releases are built by `.github/workflows/build.yml` on GitHub's runners,
+from the repository alone:
+
+1. On Linux (arm64), `guest/build.sh` builds the kernel, the guest
+   packages and the image builder in an Arch Linux ARM container. The
+   kernel package is cached until `guest/kernel` changes.
+2. On macOS 26, the oldest release the app runs on, the workflow builds
+   the libraries, `underlayd` and the app, bundles them with the Linux
+   parts and makes `Omarchy.dmg`. It then checks that every library in
+   the image loads and that nothing in it requires a newer macOS.
+
+To release, set the version in `Cargo.toml`, push, and push a tag:
+
 ```sh
-dist/release.sh [-n NOTES.md]
+git tag v0.1.3 && git push origin v0.1.3
 ```
 
-The script requires a clean working tree whose `HEAD` matches
-`origin/main` and an existing `target/Omarchy.dmg`. It tags the commit
-as `v<version>` from `Cargo.toml` and publishes a GitHub release with the
-disk image and its SHA-256 checksum.
+The workflow attaches the image to a draft release. Publish the draft
+when the run has passed:
+
+```sh
+gh release edit v0.1.3 --draft=false --latest
+```
+
+Run by hand (`gh workflow run build.yml`), the workflow leaves the image
+as an artifact of the run and makes no release.
+
+If the repository has the secrets `SIGN_P12` (a base64-encoded PKCS #12
+file) and `SIGN_P12_PASSWORD`, the bundle is signed with that
+certificate. macOS ties permissions such as Accessibility to the
+signature, so releases signed with one certificate keep them across
+updates. Without the secrets the bundle is signed ad hoc. The certificate in
+`dist/release-signing.pem` belongs to upstream Underlay.
+
+`dist/shaders.tar.zst` is the starter shader log that the workflow passes
+to `dist/bundle.sh -s`.
+
+`dist/release.sh [-n NOTES.md] [-d]` publishes a locally built
+`target/Omarchy.dmg` the same way. It requires a clean working tree
+whose `HEAD` matches `origin/main`.
 
 The website in `site/` is deployed to GitHub Pages by
 `.github/workflows/pages.yml` on every push to `main`.
@@ -193,3 +227,21 @@ Settings that have no control in the settings window can be changed with
 | `guestSleepsMac` | A suspend in the guest no longer puts the Mac to sleep |
 | `followTimeZone` | The guest keeps its own time zone |
 | `followScrolling` | The guest keeps its own scrolling direction |
+
+## Syncing the Underlay fork
+
+Register the source repository once using
+`git remote add upstream https://github.com/seg6/underlay.git`.
+From a clean main branch, fetch and integrate on a temporary branch:
+
+```sh
+git fetch --no-tags upstream main
+git switch -c sync/underlay-update
+git merge upstream/main
+```
+
+Resolve packaging conflicts with the Omarchy app name, logo and guest profile.
+Check the release workflow paths even when Git merges them cleanly. Run
+`cargo test --workspace` and `dist/dev-build.sh`. Test the rebuilt app with
+a separate VM, then fast-forward main to the tested branch. CI bundles
+the Omarchy installer; local builds can embed the finished disk instead.

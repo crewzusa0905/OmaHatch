@@ -44,7 +44,7 @@ asks for a Linux account, prepares the bundled disk and boots Omarchy.
 
 - A Mac with Apple silicon
 - macOS 26 or later
-- The bundled Omarchy disk image for first launch
+- An internet connection for the first launch when using the installer build
 
 ## Installation
 
@@ -52,7 +52,7 @@ asks for a Linux account, prepares the bundled disk and boots Omarchy.
 2. Drag Omarchy to the Applications folder and open it.
 3. On the first launch, open System Settings, go to Privacy & Security and
    choose Open Anyway.
-4. Follow the first-run window. Setup prepares a writable copy of the bundled guest.
+4. Follow the first-run window. Setup prepares the bundled guest or downloads the Omarchy system when using the installer build.
 
 ## Usage
 
@@ -79,8 +79,8 @@ underlay make -j8         # run one command; the exit status is the command's
 tar c . | underlay tar x  # pipes work in both directions
 ```
 
-The guest is an ordinary Arch Linux installation. It is updated with
-`pacman -Syu`, kernel included.
+Update an existing Omarchy guest from its **Update → Omarchy** menu or by
+running `omarchy update` in the guest.
 
 ## Building from source
 

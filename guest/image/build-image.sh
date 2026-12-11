@@ -84,10 +84,10 @@ T=/mnt/var/tmp/alarm.tar.gz
 # is in the headers, the last of them after the redirects; 0 if the mirror
 # does not say.
 size() { grep -i '^content-length:' | tail -1 | grep -o '[0-9]*'; }
-total=$(curl -fsSLI "$TARBALL_URL" 2>/dev/null | size)
+total=$(curl -fsSLI --max-time 10 "$TARBALL_URL" 2>/dev/null | size) || total=0
 ( while sleep 1; do
       [ -f "$T" ] || continue
-      [ "${total:-0}" -gt 0 ] 2>/dev/null || total=$(size < "$T.hdr" 2>/dev/null)
+      [ "${total:-0}" -gt 0 ] 2>/dev/null || total=$(size < "$T.hdr" 2>/dev/null) || total=0
       log "downloaded $(( $(stat -c %s "$T") >> 20 )) of $(( ${total:-0} >> 20 )) MiB"
   done ) &
 watch=$!

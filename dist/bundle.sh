@@ -121,6 +121,46 @@ subprocess.run(["install_name_tool", "-add_rpath", "@executable_path/../Framewor
 for base in names.values():
     p = os.path.join(fw, base)
     subprocess.run(["install_name_tool", "-add_rpath", "@loader_path", p], capture_output=True)
+# The app runs on macOS 26, whatever this Mac runs. A library from Homebrew
+# is marked for the system it was bottled on; none of them asks more of the
+# system than 26 has, which is checked below, so the mark is lowered.
+import glob, re
+OLDEST = "26.0"
+def minos(path):
+    out = subprocess.run(["otool", "-l", path], capture_output=True, text=True).stdout
+    m = re.search(r"LC_BUILD_VERSION.*?minos (\S+).*?sdk (\S+)", out, re.S)
+    return m.groups() if m else (None, None)
+def newer(v):
+    return tuple(map(int, v.split("."))) > tuple(map(int, OLDEST.split(".")))
+for base in names.values():
+    p = os.path.join(fw, base)
+    lo, sdk = minos(p)
+    if lo and newer(lo):
+        subprocess.run(["vtool", "-set-build-version", "macos", OLDEST, sdk, "-replace", "-output", p, p],
+                       check=True, capture_output=True)
+# Every function taken from the system has to be one macOS 26 has. With that
+# release's SDK installed this is checked against it: built on a newer
+# system, a library can find a newer function (pipe2) and then not load.
+sdks = sorted(glob.glob("/Library/Developer/CommandLineTools/SDKs/MacOSX26*.sdk"))
+if not sdks:
+    xc = subprocess.run(["xcrun", "--sdk", "macosx", "--show-sdk-path"], capture_output=True, text=True).stdout.strip()
+    ver = subprocess.run(["xcrun", "--sdk", "macosx", "--show-sdk-version"], capture_output=True, text=True).stdout.strip()
+    if xc and ver.split(".")[0] == OLDEST.split(".")[0]:
+        sdks = [xc]
+if sdks:
+    have = {"dyld_stub_binder"}
+    for t in glob.glob(sdks[-1] + "/usr/lib/system/*.tbd") + [sdks[-1] + "/usr/lib/libSystem.B.tbd"]:
+        have |= set(re.findall(r"[\s\[,'\"](_[\w$.]+)", open(t, errors="ignore").read()))
+    bad = []
+    for p in [os.path.join(fw, b) for b in names.values()] + glob.glob(os.path.join(contents, "Helpers", "*")):
+        out = subprocess.run(["nm", "-m", "-u", p], capture_output=True, text=True).stdout
+        for m in re.finditer(r"external (\S+) \(from libSystem\)", out):
+            if m.group(1) not in have:
+                bad.append(os.path.basename(p) + ": " + m.group(1))
+    if bad:
+        sys.exit("not in macOS " + OLDEST + ": " + ", ".join(bad))
+else:
+    print("no macOS 26 SDK here: what the libraries ask of the system is not checked")
 print("libraries:", " ".join(sorted(names.values())))
 EOF
 
@@ -147,6 +187,7 @@ if [ -n "$kernel$builder" ]; then
     mkdir -p "$c/Resources/builder"
     "$c/MacOS/Omarchy" --pack-image "$kernel" "$c/Resources/builder/Image.lzfse"
     cp "$builder" "$c/Resources/builder/builder.img"
+    cp "$root/guest/image/omarchy/"{image.conf,customize.sh} "$c/Resources/builder/"
     cp "$root/guest/image/build-image.sh" "$c/Resources/builder/build-image.sh"
 fi
 
@@ -170,7 +211,7 @@ fi
 sign=(-s "${SIGN_IDENTITY:--}" -f)
 [ -n "${SIGN_KEYCHAIN:-}" ] && sign+=(--keychain "$SIGN_KEYCHAIN")
 for f in "$c"/Frameworks/*.dylib "$c/Helpers/gvproxy" "$c/Helpers/underlay"; do
-    codesign "${sign[@]}" "$f" 2>/dev/null
+    codesign "${sign[@]}" "$f"
 done
 codesign "${sign[@]}" --entitlements "$root/dist/underlayd.entitlements" "$c/Helpers/underlayd"
 codesign "${sign[@]}" "$app"
