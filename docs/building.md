@@ -127,9 +127,15 @@ each run.
 ## App bundle
 
 ```sh
+# Public distribution (~135-160 MB): bundles the image builder, which builds a fresh
+# Omarchy disk from official repositories on first launch.
+dist/bundle.sh -k Image -b builder.img -p pkgs [-s shaders]   # target/OmaHatch.app
+dist/dmg.sh                                                   # target/OmaHatch.dmg
+
+# Optional local offline bundle (for personal/local use only; embeds third-party
+# guest packages and is not meant for public redistribution):
 dist/build-omarchy-image.sh -k Image -i builder.img -p pkgs
-dist/bundle.sh -i target/omarchy-disk.img -p pkgs   # target/OmaHatch.app
-dist/dmg.sh                                       # target/OmaHatch.dmg
+dist/bundle.sh -i target/omarchy-disk.img -p pkgs [-s shaders]
 ```
 
 The bundle contains:

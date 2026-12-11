@@ -38,7 +38,7 @@ cat > "$c/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>io.github.seg6.underlay</string>
+    <key>CFBundleIdentifier</key><string>io.github.crewzusa0905.omahatch</string>
     <key>CFBundleName</key><string>OmaHatch</string>
     <key>CFBundleDisplayName</key><string>OmaHatch</string>
     <key>CFBundleExecutable</key><string>OmaHatch</string>

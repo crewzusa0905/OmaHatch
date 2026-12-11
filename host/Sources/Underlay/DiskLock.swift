@@ -35,25 +35,36 @@ final class DiskLock: ObservableObject {
 
     /// The passphrase of a volume about to be made, until it is.
     private var chosen: [String: Data] = [:]
-    private static let service = "io.github.seg6.underlay.disk"
+    private static let service = "io.github.crewzusa0905.omahatch.disk"
+    private static let legacyService = "io.github.seg6.underlay.disk"
 
-    private static func query(_ volume: String) -> [CFString: Any] {
+    private static func query(_ volume: String, service: String = DiskLock.service) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: volume]
     }
 
+    private static func deleteKey(for volume: String) {
+        SecItemDelete(query(volume, service: service) as CFDictionary)
+        SecItemDelete(query(volume, service: legacyService) as CFDictionary)
+    }
+
     static func key(for volume: String) -> Data? {
-        var q = query(volume)
-        q[kSecReturnData] = true
-        q[kSecMatchLimit] = kSecMatchLimitOne
-        var out: CFTypeRef?
-        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+        for svc in [service, legacyService] {
+            var q = query(volume, service: svc)
+            q[kSecReturnData] = true
+            q[kSecMatchLimit] = kSecMatchLimitOne
+            var out: CFTypeRef?
+            if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data {
+                return data
+            }
+        }
+        return nil
     }
 
     private static func store(_ key: Data, for volume: String) -> Bool {
+        deleteKey(for: volume)
         var q = query(volume)
-        SecItemDelete(q as CFDictionary)
         q[kSecValueData] = key
-        q[kSecAttrLabel] = "Underlay: the key of Linux's disk"
+        q[kSecAttrLabel] = "OmaHatch: the key of Linux's disk"
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
@@ -92,7 +103,7 @@ final class DiskLock: ObservableObject {
     /// the only way in.
     func forgetKey() {
         guard case .encrypted(let volume) = state else { return }
-        SecItemDelete(DiskLock.query(volume) as CFDictionary)
+        DiskLock.deleteKey(for: volume)
         hasKey = false
     }
 
@@ -116,7 +127,7 @@ final class DiskLock: ObservableObject {
         if f[1] == "ok" {
             state = .pending(f[0])
         } else {
-            SecItemDelete(DiskLock.query(f[0]) as CFDictionary)
+            DiskLock.deleteKey(for: f[0])
             chosen[f[0]] = nil
             state = .failed(String(f[1].prefix(200)))
         }
@@ -145,7 +156,7 @@ final class DiskLock: ObservableObject {
             } else {
                 // Asked for in an earlier run of the app: Linux starts as
                 // it was, and the settings offer it again.
-                SecItemDelete(DiskLock.query(volume) as CFDictionary)
+                DiskLock.deleteKey(for: volume)
                 state = .plain
                 answer([])
             }

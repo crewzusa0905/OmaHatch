@@ -85,6 +85,7 @@ Control-Option-Command:
 | Shortcut | Action |
 |---|---|
 | ⌃⌥⌘H | Switch to macOS. Open OmaHatch again to return to Linux. |
+| ⌃⌥⌘W | Switch between full screen and windowed mode |
 | ⌃⌥⌘, | Open OmaHatch settings |
 | ⌃⌥⌘S | Suspend Linux and switch to macOS |
 | ⌃⌥⌘R | Restart Linux |
