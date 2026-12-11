@@ -18,7 +18,8 @@ final class DiskLock: ObservableObject {
     static let shared = DiskLock()
 
     enum State: Equatable {
-        case unknown, plain, preparing
+        case unknown, plain
+        case preparing(String)
         /// Set up; the next start encrypts.
         case pending(String)
         case encrypting(Int)
@@ -27,8 +28,11 @@ final class DiskLock: ObservableObject {
     }
 
     @Published var state = State.unknown
-    /// Whether this Mac's keychain has the key of the volume in use.
-    @Published var hasKey = false
+    enum KeyStatus {
+        case absent, available, unreadable
+    }
+
+    @Published private(set) var keyStatus = KeyStatus.absent
     /// Shows the settings' Machine page: the only place that says how far
     /// an encryption is while Linux's screen has nothing on it.
     var show: () -> Void = {}
@@ -43,29 +47,27 @@ final class DiskLock: ObservableObject {
     }
 
     @discardableResult
-    private static func deleteKey(for volume: String) -> Bool {
-        var deleted = true
-        for svc in [service, legacyService] {
-            let status = SecItemDelete(query(volume, service: svc) as CFDictionary)
-            if status != errSecSuccess, status != errSecItemNotFound {
-                NSLog("OmaHatch: could not remove a disk key (Keychain status %d)", status)
-                deleted = false
-            }
-        }
-        return deleted
+    private static func deleteKey(for volume: String, service: String = DiskLock.service) -> Bool {
+        let status = SecItemDelete(query(volume, service: service) as CFDictionary)
+        if status == errSecSuccess || status == errSecItemNotFound { return true }
+        NSLog("OmaHatch: could not remove a disk key (Keychain status %d)", status)
+        return false
     }
 
-    static func key(for volume: String) -> Data? {
+    private static func lookupKey(for volume: String) -> (key: Data?, status: KeyStatus) {
+        var status = KeyStatus.absent
         for svc in [service, legacyService] {
             var q = query(volume, service: svc)
             q[kSecReturnData] = true
             q[kSecMatchLimit] = kSecMatchLimitOne
             var out: CFTypeRef?
-            if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data {
-                return data
+            let result = SecItemCopyMatching(q as CFDictionary, &out)
+            if result == errSecSuccess, let data = out as? Data {
+                return (data, .available)
             }
+            if result != errSecItemNotFound { status = .unreadable }
         }
-        return nil
+        return (nil, status)
     }
 
     private static func store(_ key: Data, for volume: String) -> Bool {
@@ -102,16 +104,19 @@ final class DiskLock: ObservableObject {
             return
         }
         chosen[volume] = Data(passphrase.utf8)
-        state = .preparing
+        state = .preparing(volume)
         Bridge.post("disk-prepare", [volume])
     }
 
     /// Takes this Mac's key out of the keychain; the passphrase is then
     /// the only way in.
     func forgetKey() -> Bool {
-        guard case .encrypted(let volume) = state, DiskLock.deleteKey(for: volume) else { return false }
-        hasKey = false
-        return true
+        guard case .encrypted(let volume) = state else { return false }
+        let currentRemoved = DiskLock.deleteKey(for: volume)
+        let legacyRemoved = DiskLock.deleteKey(for: volume, service: DiskLock.legacyService)
+        let removed = currentRemoved && legacyRemoved
+        keyStatus = removed ? .absent : .unreadable
+        return removed
     }
 
     // The agent's part.
@@ -119,7 +124,7 @@ final class DiskLock: ObservableObject {
     func said(_ f: [String]) {
         if f.first == "luks", f.count > 1, DiskLock.isVolume(f[1]) {
             state = .encrypted(f[1])
-            hasKey = DiskLock.key(for: f[1]) != nil
+            keyStatus = DiskLock.lookupKey(for: f[1]).status
         } else if f.first == "plain" {
             // Unless one is on its way.
             switch state {
@@ -130,12 +135,12 @@ final class DiskLock: ObservableObject {
     }
 
     func prepared(_ f: [String]) {
-        guard f.count >= 2, case .preparing = state else { return }
+        guard f.count >= 2, case .preparing(let volume) = state, f[0] == volume else { return }
         if f[1] == "ok" {
-            state = .pending(f[0])
+            state = .pending(volume)
         } else {
-            DiskLock.deleteKey(for: f[0])
-            chosen[f[0]] = nil
+            DiskLock.deleteKey(for: volume)
+            chosen[volume] = nil
             state = .failed(String(f[1].prefix(200)))
         }
     }
@@ -154,27 +159,27 @@ final class DiskLock: ObservableObject {
         case "encrypted", "opened":
             chosen[volume] = nil
             state = .encrypted(volume)
-            hasKey = DiskLock.key(for: volume) != nil
+            keyStatus = DiskLock.lookupKey(for: volume).status
         case "failed":
             state = .failed("Linux could not finish encrypting; its console log says why.")
         case "encrypt":
-            if let key = DiskLock.key(for: volume), let passphrase = chosen[volume] {
+            if let passphrase = chosen[volume], let key = DiskLock.lookupKey(for: volume).key {
                 answer([key, passphrase])
             } else {
                 // Asked for in an earlier run of the app: Linux starts as
                 // it was, and the settings offer it again.
-                DiskLock.deleteKey(for: volume)
+                if chosen.removeValue(forKey: volume) != nil { DiskLock.deleteKey(for: volume) }
                 state = .plain
                 answer([])
             }
         case "unlock":
             let attempt = Int(extra) ?? 1
-            if attempt == 1, let key = DiskLock.key(for: volume) {
+            if attempt == 1, let key = DiskLock.lookupKey(for: volume).key {
                 touch { ok in
                     if ok { answer([key]) } else { answer(self.passphrase(again: false).map { [$0] } ?? []) }
                 }
             } else {
-                answer(passphrase(again: attempt > 1 && DiskLock.key(for: volume) == nil || attempt > 2).map { [$0] } ?? [])
+                answer(passphrase(again: attempt > 1 && DiskLock.lookupKey(for: volume).key == nil || attempt > 2).map { [$0] } ?? [])
             }
         default: break
         }

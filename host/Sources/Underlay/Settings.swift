@@ -332,14 +332,19 @@ private struct EncryptionSection: View {
                 }
             case .encrypted:
                 LabeledContent {
-                    if lock.hasKey {
+                    if lock.keyStatus != .absent {
                         Button("Forget This Mac's Key") { forgetFailed = !lock.forgetKey() }
                     }
                 } label: {
                     Text("The disk is encrypted")
-                    Text(lock.hasKey
-                        ? "This Mac's keychain opens it after Touch ID. Without that, and on any other computer, the passphrase does."
-                        : "This Mac has no key for it: the passphrase is asked for at each start.")
+                    switch lock.keyStatus {
+                    case .available:
+                        Text("This Mac's keychain opens it after Touch ID. Without that, and on any other computer, the passphrase does.")
+                    case .absent:
+                        Text("This Mac has no key for it: the passphrase is asked for at each start.")
+                    case .unreadable:
+                        Text("OmaHatch could not verify the saved key. You can use the disk passphrase or try removing the saved key.")
+                    }
                 }
             case .failed(let why):
                 LabeledContent {
