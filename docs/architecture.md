@@ -78,7 +78,6 @@ top-level directory.
 | `patches/` | The patch series for libkrun, virglrenderer and Mesa, described in [patches.md](patches.md) |
 | `vendor/build.sh` | Fetches those projects at pinned commits, applies the patches and builds them into `target/vendor/` |
 | `dist/` | Entitlements, code signing, and the scripts that build the image, the app bundle, the disk image and a release |
-| `site/` | The project's website |
 
 ## The guest
 

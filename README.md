@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/media/icon.png" width="128" alt="">
+  <img src="docs/media/icon.png" width="128" alt="">
 </p>
 
 <h1 align="center">OmaHatch — Run the Omarchy desktop on your Mac.</h1>
@@ -11,7 +11,7 @@
 
 OmaHatch 0.1.0 includes Underlay 0.1.4 (upstream commit `fd8d84d`).
 
-![Omarchy running in an OmaHatch window on macOS, with btop and fastfetch open](site/media/omahatch-desktop.png)
+![Omarchy running in an OmaHatch window on macOS, with btop and fastfetch open](docs/media/omahatch-desktop.png)
 
 ## How it works
 

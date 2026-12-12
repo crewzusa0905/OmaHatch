@@ -3,14 +3,11 @@
 # and the app on the oldest macOS the app runs on. Nothing in the result
 # comes from anyone's own machine.
 #
-# Run by hand it leaves the image as an artifact of the run. A pushed tag
-# v<version> also gets a draft release with the image attached; publishing
-# the draft is left to a person.
+# Run by hand (`gh workflow run build.yml`) it leaves the image as an
+# artifact of the run.
 name: build
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
 permissions:
   contents: write
 jobs:

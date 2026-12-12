@@ -167,21 +167,22 @@ from the repository alone:
    parts and makes `OmaHatch.dmg`. It then checks that every library in
    the image loads and that nothing in it requires a newer macOS.
 
-To release, set the version in `Cargo.toml`, push, and push a tag:
+To release from a local build, set the version in `Cargo.toml`, push to
+`main`, build `target/OmaHatch.dmg` (`dist/bundle.sh` and `dist/dmg.sh`),
+and create a draft release:
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0
+dist/release.sh -d
 ```
 
-The workflow attaches the image to a draft release. Publish the draft
-when the run has passed:
+Publish the draft after checking it:
 
 ```sh
 gh release edit v0.1.0 --draft=false --latest
 ```
 
-Run by hand (`gh workflow run build.yml`), the workflow leaves the image
-as an artifact of the run and makes no release.
+Run by hand (`gh workflow run build.yml`), the CI workflow builds
+`OmaHatch.dmg` from source and leaves it as an artifact of the run.
 
 If the repository has the secrets `SIGN_P12` (a base64-encoded PKCS #12
 file) and `SIGN_P12_PASSWORD`, the bundle is signed with that
@@ -194,11 +195,8 @@ updates. Without the secrets the bundle is signed ad hoc. The certificate in
 to `dist/bundle.sh -s`.
 
 `dist/release.sh [-n NOTES.md] [-d]` publishes a locally built
-`target/OmaHatch.dmg` the same way. It requires a clean working tree
-whose `HEAD` matches `origin/main`.
-
-The website in `site/` is deployed to GitHub Pages by
-`.github/workflows/pages.yml` on every push to `main`.
+`target/OmaHatch.dmg` (and `OmaHatch.dmg.sha256`). It requires a clean
+working tree whose `HEAD` matches `origin/main`.
 
 ## Tests and checks
 
