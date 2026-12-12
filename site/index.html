@@ -237,8 +237,34 @@
 
     /* Hero */
     .hero {
-      padding: 58px 0 36px;
+      padding: 24px 0 36px;
       text-align: center;
+    }
+    .hero-banner {
+      margin: 0 auto 30px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(44, 168, 234, 0.36);
+      background: #090d16;
+      box-shadow:
+        0 0 0 1px rgba(44, 168, 234, 0.12),
+        0 28px 72px rgba(0, 0, 0, 0.65),
+        0 0 76px rgba(44, 168, 234, 0.15);
+      position: relative;
+    }
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0) 72%, rgba(7, 11, 20, 0.42) 100%);
+    }
+    .hero-banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
     }
     .eyebrow {
       display: inline-flex;
@@ -251,7 +277,7 @@
       border: 1px solid rgba(44, 168, 234, 0.28);
       padding: 5px 13px;
       border-radius: 999px;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
     }
     .dot {
       width: 7px;
@@ -714,7 +740,8 @@
     @media (max-width: 520px) {
       .topbar { padding: 8px 10px; }
       .brand-tag { display: none; }
-      .hero { padding-top: 38px; }
+      .hero { padding-top: 16px; }
+      .hero-banner { border-radius: 13px; margin-bottom: 22px; }
       .pane { padding: 18px; }
       .btn { width: 100%; }
       .topbar .btn { width: auto; }
@@ -753,6 +780,9 @@
 
   <main id="top" class="wrap">
     <section class="hero">
+      <div class="hero-banner">
+        <img src="media/og-image.png" alt="OmaHatch — Omarchy Linux on Apple Silicon Mac" width="1344" height="756" fetchpriority="high">
+      </div>
       <div class="eyebrow">
         <span class="dot" aria-hidden="true"></span>
         <span data-i18n="en">Unofficial macOS app · Powered by Underlay</span>
