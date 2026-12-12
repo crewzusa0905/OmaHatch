@@ -1,13 +1,16 @@
 <p align="center">
+  <strong>English</strong> | <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
   <img src="docs/media/icon.png" width="128" alt="">
 </p>
 
 <h1 align="center">OmaHatch — Run the Omarchy desktop on your Mac.</h1>
 
 <p align="center">
-  An unofficial macOS app based on Underlay.<br>
-  <span lang="ja">Mac で Omarchy を動かす、Underlay ベースの非公式アプリ</span><br><br>
-  <a href="https://crewzusa0905.github.io/OmaHatch/">Website</a> ·
+  An unofficial macOS app based on Underlay.<br><br>
+  <a href="https://crewzusa0905.github.io/OmaHatch/?lang=en">Website</a> ·
   <a href="https://github.com/crewzusa0905/OmaHatch/releases">Releases</a> ·
   <a href="docs/building.md">Building</a>
 </p>
@@ -24,8 +27,6 @@ so I cannot give up my Mac completely. Wanting to use Omarchy as
 comfortably as possible right on macOS, I forked the high-performance
 [Underlay](https://github.com/seg6/underlay) virtualization engine and
 adapted it to run Omarchy natively on Apple silicon.
-
-> Omarchy は大好きで全てのマシンで使いたいのですが、iOS 開発ではどうしても macOS が必要になるシーンがあり、完全に macOS を手放すことができません。だからこそ Mac の上でも少しでも快適に Omarchy を使いたいと思い、パフォーマンスに優れた [Underlay](https://github.com/seg6/underlay) をフォークして Omarchy を動かせるようにしました。
 
 ## How it works
 

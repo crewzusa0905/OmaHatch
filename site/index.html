@@ -21,11 +21,18 @@
   <script>
     (function () {
       try {
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get('lang');
         var saved = localStorage.getItem('omahatch-lang');
-        var lang = saved || ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+        var lang = (q === 'ja' || q === 'en')
+          ? q
+          : (saved || ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en'));
         if (lang === 'ja' || lang === 'en') {
           document.documentElement.setAttribute('data-lang', lang);
           document.documentElement.setAttribute('lang', lang);
+          if (lang === 'ja') {
+            document.title = 'OmaHatch — Mac で動かす Omarchy Linux';
+          }
         }
       } catch (e) {}
     })();
@@ -826,7 +833,10 @@
             <p class="world-desc" data-i18n="en">Xcode, iOS Simulator, TestFlight, Touch ID, and Mac apps stay right where they belong.</p>
             <p class="world-desc" data-i18n="ja">Xcode、iOS シミュレータ、署名・配布や Touch ID など macOS が必要な作業をそのまま維持。</p>
           </div>
-          <div class="switch-pill">⌃⌥⌘H / ⌃⌥⌘W · instant switch</div>
+          <div class="switch-pill">
+            <span data-i18n="en">⌃⌥⌘H / ⌃⌥⌘W · instant switch</span>
+            <span data-i18n="ja">⌃⌥⌘H / ⌃⌥⌘W · 瞬時に切替</span>
+          </div>
           <div class="world-box omarchy">
             <div class="world-label">Guest · Omarchy</div>
             <p class="world-title" data-i18n="en">Your Everyday Hyprland Desktop</p>
@@ -986,7 +996,7 @@
             <div class="cmd-head">
               <span data-i18n="en">Allow first launch (Terminal)</span>
               <span data-i18n="ja">初回起動を許可（ターミナル）</span>
-              <button type="button" class="copy-btn" data-copy='xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"'>Copy</button>
+              <button type="button" class="copy-btn" data-copy='xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"'><span data-i18n="en">Copy</span><span data-i18n="ja">コピー</span></button>
             </div>
             <pre><code>xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"</code></pre>
           </div>
@@ -995,7 +1005,7 @@
             <div class="cmd-head">
               <span data-i18n="en">Verify DMG checksum (optional)</span>
               <span data-i18n="ja">DMG のチェックサム検証（任意）</span>
-              <button type="button" class="copy-btn" data-copy="shasum -a 256 -c OmaHatch.dmg.sha256">Copy</button>
+              <button type="button" class="copy-btn" data-copy="shasum -a 256 -c OmaHatch.dmg.sha256"><span data-i18n="en">Copy</span><span data-i18n="ja">コピー</span></button>
             </div>
             <pre><code>shasum -a 256 -c OmaHatch.dmg.sha256</code></pre>
           </div>
@@ -1004,7 +1014,7 @@
             <div class="cmd-head">
               <span data-i18n="en">Run Linux commands from macOS Terminal</span>
               <span data-i18n="ja">macOS ターミナルから Linux コマンドを実行</span>
-              <button type="button" class="copy-btn" data-copy="underlay">Copy</button>
+              <button type="button" class="copy-btn" data-copy="underlay"><span data-i18n="en">Copy</span><span data-i18n="ja">コピー</span></button>
             </div>
             <pre><code>underlay                  # login shell in Omarchy
 underlay make -j8         # run a command in Linux</code></pre>
@@ -1098,20 +1108,30 @@ underlay make -j8         # run a command in Linux</code></pre>
       var buttons = document.querySelectorAll('.lang-btn');
       var live = document.getElementById('live-status');
 
-      function applyLang(lang) {
+      function applyLang(lang, updateUrl) {
         root.setAttribute('data-lang', lang);
         root.setAttribute('lang', lang);
+        document.title = lang === 'ja'
+          ? 'OmaHatch — Mac で動かす Omarchy Linux'
+          : 'OmaHatch — Omarchy Linux on your Mac';
         buttons.forEach(function (b) {
           b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === lang ? 'true' : 'false');
         });
         try { localStorage.setItem('omahatch-lang', lang); } catch (e) {}
+        if (updateUrl && window.history && window.history.replaceState) {
+          try {
+            var u = new URL(window.location.href);
+            u.searchParams.set('lang', lang);
+            window.history.replaceState(null, '', u.toString());
+          } catch (e) {}
+        }
       }
 
-      applyLang(root.getAttribute('data-lang') === 'ja' ? 'ja' : 'en');
+      applyLang(root.getAttribute('data-lang') === 'ja' ? 'ja' : 'en', false);
 
       buttons.forEach(function (b) {
         b.addEventListener('click', function () {
-          applyLang(b.getAttribute('data-set-lang'));
+          applyLang(b.getAttribute('data-set-lang'), true);
         });
       });
 
@@ -1137,6 +1157,7 @@ underlay make -j8         # run a command in Linux</code></pre>
       }
 
       document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        var origHtml = btn.innerHTML;
         btn.addEventListener('click', function () {
           var text = btn.getAttribute('data-copy') || '';
           copyText(text).then(function () {
@@ -1145,7 +1166,7 @@ underlay make -j8         # run a command in Linux</code></pre>
             btn.classList.add('copied');
             if (live) live.textContent = isJa ? 'コマンドをコピーしました' : 'Command copied to clipboard';
             setTimeout(function () {
-              btn.textContent = 'Copy';
+              btn.innerHTML = origHtml;
               btn.classList.remove('copied');
             }, 1800);
           }).catch(function () {});
