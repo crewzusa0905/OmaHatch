@@ -237,19 +237,20 @@
 
     /* Hero */
     .hero {
-      padding: 24px 0 36px;
+      padding: 18px 0 32px;
       text-align: center;
     }
     .hero-banner {
-      margin: 0 auto 30px;
-      border-radius: 18px;
+      max-width: 720px;
+      margin: 0 auto 22px;
+      border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(44, 168, 234, 0.36);
       background: #090d16;
       box-shadow:
         0 0 0 1px rgba(44, 168, 234, 0.12),
-        0 28px 72px rgba(0, 0, 0, 0.65),
-        0 0 76px rgba(44, 168, 234, 0.15);
+        0 24px 60px rgba(0, 0, 0, 0.62),
+        0 0 64px rgba(44, 168, 234, 0.14);
       position: relative;
     }
     .hero-banner::after {
@@ -277,7 +278,7 @@
       border: 1px solid rgba(44, 168, 234, 0.28);
       padding: 5px 13px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .dot {
       width: 7px;
@@ -289,7 +290,7 @@
     h1 {
       margin: 0 auto;
       max-width: 18ch;
-      font-size: clamp(2.25rem, 5.2vw, 3.85rem);
+      font-size: clamp(2rem, 4.4vw, 3.25rem);
       line-height: 1.08;
       letter-spacing: -0.035em;
       font-weight: 800;
@@ -299,13 +300,13 @@
       color: transparent;
     }
     .hero-sub {
-      margin: 18px auto 0;
-      max-width: 60ch;
+      margin: 14px auto 0;
+      max-width: 58ch;
       color: var(--text-muted);
-      font-size: clamp(1rem, 1.5vw, 1.14rem);
+      font-size: clamp(0.96rem, 1.35vw, 1.08rem);
     }
     .hero-cta {
-      margin-top: 28px;
+      margin-top: 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
