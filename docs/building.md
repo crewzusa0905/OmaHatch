@@ -198,6 +198,9 @@ to `dist/bundle.sh -s`.
 `target/OmaHatch.dmg` (and `OmaHatch.dmg.sha256`). It requires a clean
 working tree whose `HEAD` matches `origin/main`.
 
+The website in `site/` is deployed to GitHub Pages by
+`.github/workflows/pages.yml` on pushes to `main` touching `site/`.
+
 ## Tests and checks
 
 ```sh

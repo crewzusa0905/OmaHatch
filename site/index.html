@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OmaHatch — Omarchy Linux on your Mac</title>
+  <meta name="description" content="OmaHatch is an unofficial macOS app based on Underlay that runs the Omarchy Linux desktop comfortably on Apple silicon.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OmaHatch — Omarchy Linux on your Mac">
+  <meta property="og:description" content="Built for developers who love Omarchy on every machine, yet still need macOS for iOS development. Powered by Underlay on Apple silicon.">
+  <meta property="og:url" content="https://crewzusa0905.github.io/OmaHatch/">
+  <meta property="og:image" content="https://crewzusa0905.github.io/OmaHatch/media/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OmaHatch — Omarchy Linux on your Mac">
+  <meta name="twitter:description" content="Run Omarchy Linux natively on Apple silicon macOS. Powered by Underlay.">
+  <meta name="twitter:image" content="https://crewzusa0905.github.io/OmaHatch/media/og-image.png">
+  <link rel="icon" type="image/png" href="media/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('omahatch-lang');
+        var lang = saved || ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+        if (lang === 'ja' || lang === 'en') {
+          document.documentElement.setAttribute('data-lang', lang);
+          document.documentElement.setAttribute('lang', lang);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: #0d1322;
+      --bg-pane: rgba(15, 22, 39, 0.84);
+      --bg-code: #080d18;
+      --border: rgba(122, 162, 247, 0.16);
+      --border-active: rgba(44, 168, 234, 0.62);
+      --cyan: #2ca8ea;
+      --ocean: #1582c4;
+      --indigo: #7aa2f7;
+      --green: #9ece6a;
+      --amber: #e0af68;
+      --text: #e6edf7;
+      --text-muted: #93a4c3;
+      --text-dim: #66789a;
+      --shadow-pane: 0 24px 60px rgba(0, 0, 0, 0.55);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; color-scheme: dark; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 540px at 15% -6%, rgba(44, 168, 234, 0.16), transparent 62%),
+        radial-gradient(760px 480px at 88% 8%, rgba(21, 130, 196, 0.13), transparent 60%),
+        linear-gradient(rgba(122, 162, 247, 0.035) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, rgba(122, 162, 247, 0.035) 1px, transparent 1px) 0 0 / 32px 32px,
+        var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Bilingual toggle visibility */
+    html[data-lang="en"] [data-i18n="ja"] { display: none !important; }
+    html[data-lang="ja"] [data-i18n="en"] { display: none !important; }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { color: #67c8fa; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      width: min(var(--max-w), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* Waybar-inspired sticky top bar */
+    .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      margin: 12px auto 0;
+      width: min(var(--max-w), calc(100% - 24px));
+      background: rgba(9, 14, 26, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 0.98rem;
+      flex-shrink: 0;
+    }
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: block;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--cyan);
+      background: rgba(44, 168, 234, 0.12);
+      border: 1px solid rgba(44, 168, 234, 0.28);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: rgba(44, 168, 234, 0.1);
+    }
+    .nav-links .ws { color: var(--cyan); opacity: 0.78; margin-right: 4px; }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .lang-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: rgba(44, 168, 234, 0.2);
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-sm {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--ocean));
+      color: #04101c;
+      box-shadow: 0 8px 24px rgba(44, 168, 234, 0.28);
+    }
+    .btn-primary:hover {
+      color: #04101c;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(44, 168, 234, 0.38);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--border-active);
+      background: rgba(44, 168, 234, 0.08);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 36px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      background: rgba(44, 168, 234, 0.09);
+      border: 1px solid rgba(44, 168, 234, 0.28);
+      padding: 5px 13px;
+      border-radius: 999px;
+      margin-bottom: 22px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 {
+      margin: 0 auto;
+      max-width: 18ch;
+      font-size: clamp(2.25rem, 5.2vw, 3.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+      background: linear-gradient(180deg, #ffffff 25%, #b9d7f5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      margin: 18px auto 0;
+      max-width: 60ch;
+      color: var(--text-muted);
+      font-size: clamp(1rem, 1.5vw, 1.14rem);
+    }
+    .hero-cta {
+      margin-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .spec-strip {
+      margin: 22px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 18px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .spec-strip span strong { color: var(--text-muted); font-weight: 500; }
+
+    /* Framed desktop showcase */
+    .showcase {
+      margin-top: 40px;
+      border-radius: 16px;
+      border: 1px solid rgba(44, 168, 234, 0.34);
+      background: var(--bg-elevated);
+      box-shadow:
+        0 0 0 1px rgba(44, 168, 234, 0.1),
+        0 32px 80px rgba(0, 0, 0, 0.65),
+        0 0 70px rgba(44, 168, 234, 0.12);
+      overflow: hidden;
+      text-align: left;
+    }
+    .showcase-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(7, 11, 20, 0.92);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+    .lights { display: inline-flex; gap: 7px; }
+    .lights i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: block;
+      background: rgba(147, 164, 195, 0.25);
+    }
+    .lights i:nth-child(1) { background: #f7768e; opacity: 0.8; }
+    .lights i:nth-child(2) { background: #e0af68; opacity: 0.8; }
+    .lights i:nth-child(3) { background: #9ece6a; opacity: 0.8; }
+    .showcase img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .showcase-cap {
+      padding: 10px 16px;
+      background: rgba(7, 11, 20, 0.85);
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Section framing */
+    section {
+      padding: 54px 0 0;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .sec-kicker {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    /* Hyprland-style tiled pane */
+    .pane {
+      background: var(--bg-pane);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-pane);
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .pane:hover {
+      border-color: var(--border-active);
+    }
+
+    /* Story section */
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .story-pane {
+      border-left: 3px solid var(--cyan);
+      position: relative;
+    }
+    .pane-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .story-quote {
+      margin: 0;
+      font-size: 1.07rem;
+      line-height: 1.85;
+      color: var(--text);
+    }
+    .story-quote strong {
+      color: #84d6ff;
+      font-weight: 600;
+    }
+    .story-sign {
+      margin-top: 18px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .workflow-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .world-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.72);
+    }
+    .world-box.omarchy {
+      border-color: rgba(44, 168, 234, 0.38);
+      background: linear-gradient(135deg, rgba(44, 168, 234, 0.12), rgba(7, 11, 20, 0.82));
+    }
+    .world-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .world-box.macos .world-label { color: var(--indigo); }
+    .world-title { font-weight: 700; font-size: 0.98rem; margin: 0 0 3px; }
+    .world-desc { margin: 0; font-size: 0.86rem; color: var(--text-muted); }
+    .switch-pill {
+      align-self: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--green);
+      background: rgba(158, 206, 106, 0.1);
+      border: 1px solid rgba(158, 206, 106, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* Architecture flow */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .arch-node {
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      position: relative;
+    }
+    .arch-step {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .arch-node h3 {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      letter-spacing: -0.01em;
+    }
+    .arch-node p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--text-muted);
+    }
+    .arch-note {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(44, 168, 234, 0.08);
+      border: 1px solid rgba(44, 168, 234, 0.24);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .arch-note strong { color: var(--text); }
+
+    /* Feature Bento Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .feat-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--cyan);
+      background: rgba(44, 168, 234, 0.11);
+      border: 1px solid rgba(44, 168, 234, 0.25);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .pane h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      letter-spacing: -0.015em;
+    }
+    .pane p {
+      margin: 0;
+      font-size: 0.91rem;
+      color: var(--text-muted);
+    }
+
+    /* Install section */
+    .install-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+    }
+    .steps-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 14px;
+    }
+    .steps-list li {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(44, 168, 234, 0.12);
+      border: 1px solid rgba(44, 168, 234, 0.3);
+    }
+    .steps-list strong { display: block; margin-bottom: 2px; font-size: 0.96rem; }
+    .steps-list span { font-size: 0.88rem; color: var(--text-muted); }
+
+    .cmd-stack {
+      display: grid;
+      gap: 12px;
+    }
+    .cmd-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .cmd-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .copy-btn:hover {
+      border-color: var(--border-active);
+      color: var(--text);
+      background: rgba(44, 168, 234, 0.12);
+    }
+    .copy-btn.copied {
+      border-color: rgba(158, 206, 106, 0.5);
+      color: var(--green);
+      background: rgba(158, 206, 106, 0.12);
+    }
+    .cmd-box pre {
+      margin: 0;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      color: #d7ecff;
+      line-height: 1.5;
+    }
+
+    /* Shortcuts grid */
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .key-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      background: var(--bg-pane);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.16s ease;
+    }
+    .key-item:hover { border-color: var(--border-active); }
+    .key-desc { font-size: 0.88rem; color: var(--text-muted); }
+    .kbd-group { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    kbd {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #10192e;
+      border: 1px solid rgba(122, 162, 247, 0.28);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 7px;
+      line-height: 1.3;
+    }
+    .keys-note {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: var(--text-dim);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 72px;
+      padding: 32px 0 48px;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 0.86rem;
+    }
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+    .footer-links a { color: var(--text-muted); }
+    .footer-links a:hover { color: var(--cyan); }
+    .disclaimer {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 920px) {
+      .nav-links { display: none; }
+      .story-grid, .arch-flow, .features-grid, .install-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 520px) {
+      .topbar { padding: 8px 10px; }
+      .brand-tag { display: none; }
+      .hero { padding-top: 38px; }
+      .pane { padding: 18px; }
+      .btn { width: 100%; }
+      .topbar .btn { width: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <img src="media/icon.png" alt="OmaHatch icon" width="28" height="28">
+      <span>OmaHatch</span>
+      <span class="brand-tag">v0.1.0</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#story"><span class="ws">01</span><span data-i18n="en">Story</span><span data-i18n="ja">開発の思い</span></a>
+      <a href="#architecture"><span class="ws">02</span><span data-i18n="en">Architecture</span><span data-i18n="ja">仕組み</span></a>
+      <a href="#features"><span class="ws">03</span><span data-i18n="en">Features</span><span data-i18n="ja">特徴</span></a>
+      <a href="#install"><span class="ws">04</span><span data-i18n="en">Install</span><span data-i18n="ja">導入</span></a>
+      <a href="#shortcuts"><span class="ws">05</span><span data-i18n="en">Keys</span><span data-i18n="ja">ショートカット</span></a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-set-lang="ja" aria-pressed="false">日本語</button>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://github.com/crewzusa0905/OmaHatch/releases/latest">
+        <span data-i18n="en">Download</span>
+        <span data-i18n="ja">ダウンロード</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <div class="eyebrow">
+        <span class="dot" aria-hidden="true"></span>
+        <span data-i18n="en">Unofficial macOS app · Powered by Underlay</span>
+        <span data-i18n="ja">Underlay ベースの非公式 macOS アプリ</span>
+      </div>
+      <h1>
+        <span data-i18n="en">Open a hatch into Omarchy on your Mac.</span>
+        <span data-i18n="ja">Mac の上から、まっすぐ Omarchy へ。</span>
+      </h1>
+      <p class="hero-sub">
+        <span data-i18n="en">Run the Omarchy Hyprland desktop in a window or native 120 Hz full screen on Apple silicon—while keeping macOS and Xcode one chord away.</span>
+        <span data-i18n="ja">Apple Silicon Mac 上で Omarchy（Hyprland）をウィンドウまたはネイティブ 120 Hz フルスクリーンで快適に。macOS と Xcode はショートカット一発のまま。</span>
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/crewzusa0905/OmaHatch/releases/latest">
+          <span data-i18n="en">Download OmaHatch.dmg (v0.1.0)</span>
+          <span data-i18n="ja">OmaHatch.dmg をダウンロード (v0.1.0)</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/crewzusa0905/OmaHatch">
+          <span data-i18n="en">View Source on GitHub</span>
+          <span data-i18n="ja">GitHub でソースを見る</span>
+        </a>
+      </div>
+      <div class="spec-strip">
+        <span><strong>Apple Silicon</strong> arm64</span>
+        <span><strong>macOS 26+</strong></span>
+        <span><strong>Underlay 0.1.4</strong> engine</span>
+        <span><strong>GPL-3.0</strong> open source</span>
+      </div>
+
+      <figure class="showcase" style="margin-left:0;margin-right:0;">
+        <div class="showcase-bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>OmaHatch — Omarchy (Hyprland / Arch Linux ARM)</span>
+          <span>⌃⌥⌘W window · 120 Hz</span>
+        </div>
+        <img src="media/omahatch-desktop.png" alt="Omarchy desktop running inside OmaHatch on macOS with btop and fastfetch" width="2000" height="1301">
+        <figcaption class="showcase-cap">
+          <span data-i18n="en">Actual capture: Omarchy running inside OmaHatch on Apple silicon macOS with btop &amp; fastfetch.</span>
+          <span data-i18n="ja">実機キャプチャ: Apple Silicon macOS 上の OmaHatch で動作する Omarchy（btop / fastfetch 起動中）</span>
+          <span>Venus Vulkan 1.4 · KosmicKrisp</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="story">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">01 // WHY OMAHATCH</div>
+          <h2>
+            <span data-i18n="en">Why I built OmaHatch</span>
+            <span data-i18n="ja">なぜ OmaHatch を作ったのか</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="story-grid">
+        <article class="pane story-pane">
+          <div class="pane-meta">
+            <span>~/why-omahatch.md</span>
+            <span>author's note</span>
+          </div>
+          <p class="story-quote" data-i18n="ja">
+            <strong>Omarchy が大好きで、手元のすべてのマシンで使いたい。</strong><br><br>
+            けれど iOS アプリを開発していると、どうしても macOS が必要になるシーンがあり、完全に Mac を手放すことができません。<br><br>
+            だったら <strong>Mac の上でも少しでも快適に Omarchy を使いたい</strong>——その思いから、圧倒的なパフォーマンスを誇る <a href="https://github.com/seg6/underlay">Underlay</a> をフォークし、Apple Silicon の macOS 上でそのまま Omarchy を動かせるようにしたのが OmaHatch です。
+          </p>
+          <p class="story-quote" data-i18n="en">
+            <strong>I love Omarchy and want to use it on every machine I own.</strong><br><br>
+            Yet when developing for iOS, there are always moments where macOS is unavoidable—so I simply cannot give up my Mac completely.<br><br>
+            Wanting to use <strong>Omarchy as comfortably as possible right on macOS</strong>, I forked the remarkably fast <a href="https://github.com/seg6/underlay">Underlay</a> virtualization engine and adapted it to run Omarchy seamlessly on Apple silicon.
+          </p>
+          <div class="story-sign">— crewzusa0905</div>
+        </article>
+
+        <div class="pane workflow-card">
+          <div class="world-box macos">
+            <div class="world-label">Host · macOS</div>
+            <p class="world-title" data-i18n="en">iOS Development &amp; Mac Essentials</p>
+            <p class="world-title" data-i18n="ja">iOS 開発・macOS 必須作業</p>
+            <p class="world-desc" data-i18n="en">Xcode, iOS Simulator, TestFlight, Touch ID, and Mac apps stay right where they belong.</p>
+            <p class="world-desc" data-i18n="ja">Xcode、iOS シミュレータ、署名・配布や Touch ID など macOS が必要な作業をそのまま維持。</p>
+          </div>
+          <div class="switch-pill">⌃⌥⌘H / ⌃⌥⌘W · instant switch</div>
+          <div class="world-box omarchy">
+            <div class="world-label">Guest · Omarchy</div>
+            <p class="world-title" data-i18n="en">Your Everyday Hyprland Desktop</p>
+            <p class="world-title" data-i18n="ja">いつもの Omarchy / Hyprland 環境</p>
+            <p class="world-desc" data-i18n="en">Native 120 Hz tiling workflow, GPU-accelerated terminals &amp; editors, shared clipboard and /mnt/mac.</p>
+            <p class="world-desc" data-i18n="ja">120 Hz 描画のタイル型ワークフロー、GPU 支援ターミナル、共有クリップボードと /mnt/mac 連携。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">02 // ARCHITECTURE</div>
+          <h2>
+            <span data-i18n="en">Three layers, zero VM boilerplate</span>
+            <span data-i18n="ja">3 つのレイヤー、面倒な VM 構築は不要</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="arch-flow">
+          <div class="arch-node">
+            <div class="arch-step">LAYER 01 · HOST</div>
+            <h3>OmaHatch.app</h3>
+            <p data-i18n="en">Native Swift macOS app managing your Omarchy VMs, Metal display scanout, windowed/fullscreen switching, clipboard, Touch ID and settings.</p>
+            <p data-i18n="ja">VM 管理・Metal 表示・ウィンドウ/フルスクリーン切替・クリップボード・Touch ID 連携を担う Swift 製 macOS アプリ。</p>
+          </div>
+          <div class="arch-node">
+            <div class="arch-step">LAYER 02 · ENGINE</div>
+            <h3>Underlay (libkrun)</h3>
+            <p data-i18n="en">High-performance virtualization engine wiring Apple Silicon GPU (Venus Vulkan 1.4 + KosmicKrisp), 120 Hz vsync pacing, audio, and localhost networking.</p>
+            <p data-i18n="ja">Apple Silicon GPU（Venus Vulkan 1.4 / KosmicKrisp）・120 Hz vsync 同期・音声・localhost 転送を担う高速仮想化エンジン。</p>
+          </div>
+          <div class="arch-node">
+            <div class="arch-step">LAYER 03 · GUEST</div>
+            <h3>Omarchy (Arch ARM)</h3>
+            <p data-i18n="en">Clean Omarchy desktop with Hyprland running on Arch Linux ARM, booting via EFI &amp; systemd-boot and updated anytime via <code>omarchy update</code>.</p>
+            <p data-i18n="ja">Arch Linux ARM 上のまっさらな Omarchy（Hyprland）。EFI + systemd-boot で高速起動し、<code>omarchy update</code> で更新可能。</p>
+          </div>
+        </div>
+        <div class="arch-note">
+          <span data-i18n="en"><strong>Clean builder-bundled release (~159 MB):</strong> OmaHatch does not redistribute third-party desktop binaries. On first launch, the bundled image builder downloads and prepares a fresh Omarchy installation directly from official upstream repositories.</span>
+          <span data-i18n="ja"><strong>クリーンなビルダー同梱配布（約 159 MB）:</strong> サードパーティ製パッケージの再配布は行いません。初回起動時に同梱ビルダーが公式リポジトリからまっさらな Omarchy を自動構築します。</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">03 // FEATURES</div>
+          <h2>
+            <span data-i18n="en">Engineered to feel native</span>
+            <span data-i18n="ja">ネイティブ感覚の快適さを追求</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <div class="pane">
+          <span class="feat-tag">DISPLAY · 120 HZ</span>
+          <h3><span data-i18n="en">Windowed or Full Screen</span><span data-i18n="ja">ウィンドウ / フルスクリーン自在</span></h3>
+          <p data-i18n="en">Paced to your Mac's display vsync up to 120 Hz, with external display &amp; notch cutout support. Toggle window and full screen live with ⌃⌥⌘W.</p>
+          <p data-i18n="ja">最大 120 Hz の Mac 側 vsync に同期。外部ディスプレイやノッチ領域に対応し、⌃⌥⌘W でウィンドウとフルスクリーンを即座に切替。</p>
+        </div>
+        <div class="pane">
+          <span class="feat-tag">GPU · VULKAN 1.4</span>
+          <h3><span data-i18n="en">Real Apple GPU Acceleration</span><span data-i18n="ja">Apple GPU によるハードウェア描画</span></h3>
+          <p data-i18n="en">Vulkan 1.4 via Venus &amp; KosmicKrisp and OpenGL 4.6 via Zink, backed by pre-seeded Metal shaders compiled at startup for smooth frames.</p>
+          <p data-i18n="ja">Venus + KosmicKrisp による Vulkan 1.4 と Zink 経由の OpenGL 4.6。スターター Metal シェーダ同梱で初回から滑らか。</p>
+        </div>
+        <div class="pane">
+          <span class="feat-tag">BOOT · &lt; 1 SEC</span>
+          <h3><span data-i18n="en">Instant EFI Boot</span><span data-i18n="ja">1 秒未満の高速起動</span></h3>
+          <p data-i18n="en">Boots straight into your Omarchy login prompt in under a second via EFI and systemd-boot, with suspend &amp; resume integrated with macOS sleep.</p>
+          <p data-i18n="ja">EFI と systemd-boot で 1 秒未満でログイン画面へ到達。macOS のスリープ・蓋開閉とも自然に連動。</p>
+        </div>
+        <div class="pane">
+          <span class="feat-tag">INPUT · LIBINPUT</span>
+          <h3><span data-i18n="en">True Keyboard &amp; Trackpad</span><span data-i18n="ja">全キー＆マルチタッチ完全パススルー</span></h3>
+          <p data-i18n="en">Every key—even ⌘Q—reaches Hyprland. The Mac trackpad is exposed as a real multitouch touchpad for natural libinput gestures.</p>
+          <p data-i18n="ja">⌘Q を含む全キーが Hyprland へ届き、トラックパッドはマルチタッチデバイスとして libinput ジェスチャーをそのまま利用可能。</p>
+        </div>
+        <div class="pane">
+          <span class="feat-tag">SECURITY · TOUCH ID</span>
+          <h3><span data-i18n="en">LUKS2 Encryption &amp; Touch ID</span><span data-i18n="ja">LUKS2 暗号化と Touch ID</span></h3>
+          <p data-i18n="en">Optional sparse LUKS2 disk encryption unlocked via macOS Keychain &amp; Touch ID (with recovery passphrase), plus Touch ID for sudo and polkit.</p>
+          <p data-i18n="ja">スパースディスクの LUKS2 暗号化を Keychain + Touch ID（＋パスフレーズ復旧）で解除。Linux 内の sudo / polkit も Touch ID 対応。</p>
+        </div>
+        <div class="pane">
+          <span class="feat-tag">BRIDGE · CLI</span>
+          <h3><span data-i18n="en">Seamless Host Integration</span><span data-i18n="ja">macOS とのシームレスな橋渡し</span></h3>
+          <p data-i18n="en">Shared text/image clipboard, Mac folders at /mnt/mac, localhost port forwarding, Mac apps in Linux launcher, and the <code>underlay</code> CLI.</p>
+          <p data-i18n="ja">テキスト/画像クリップボード同期、/mnt/mac 共有フォルダ、localhost ポート転送、Mac アプリ起動、<code>underlay</code> CLI を標準搭載。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">04 // INSTALL</div>
+          <h2>
+            <span data-i18n="en">Up and running in minutes</span>
+            <span data-i18n="ja">数分で Omarchy を起動</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="install-grid">
+        <div class="pane">
+          <ol class="steps-list">
+            <li>
+              <span class="step-num">1</span>
+              <div>
+                <strong data-i18n="en">Download OmaHatch.dmg</strong>
+                <strong data-i18n="ja">OmaHatch.dmg をダウンロード</strong>
+                <span data-i18n="en">Grab the latest release from GitHub Releases and drag OmaHatch to Applications.</span>
+                <span data-i18n="ja">GitHub Releases から最新版を取得し、OmaHatch.app を Applications フォルダへドラッグします。</span>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <div>
+                <strong data-i18n="en">Allow first launch</strong>
+                <strong data-i18n="ja">初回起動のゲートキーパーを許可</strong>
+                <span data-i18n="en">Because the release is ad-hoc signed, clear quarantine or use System Settings → Privacy &amp; Security → Open Anyway.</span>
+                <span data-i18n="ja">アドホック署名のため、右のコマンドで隔離属性を外すか「システム設定 → プライバシーとセキュリティ → このまま開く」から許可します。</span>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <div>
+                <strong data-i18n="en">First-run Omarchy setup</strong>
+                <strong data-i18n="ja">初回オンボーディングで自動構築</strong>
+                <span data-i18n="en">Create your Linux user and choose shared Mac folders. OmaHatch builds a fresh Omarchy disk automatically.</span>
+                <span data-i18n="ja">ユーザー名と共有フォルダを選ぶと、公式リポジトリからまっさらな Omarchy 環境を自動構築します。</span>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <div>
+                <strong data-i18n="en">Boot into Hyprland</strong>
+                <strong data-i18n="ja">Hyprland へログイン</strong>
+                <span data-i18n="en">Subsequent launches reuse your disk and boot in under a second. Keep Omarchy fresh with <code>omarchy update</code>.</span>
+                <span data-i18n="ja">2 回目以降は 1 秒未満で起動。Linux 側の更新は <code>omarchy update</code> でいつでも行えます。</span>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="cmd-stack">
+          <div class="cmd-box">
+            <div class="cmd-head">
+              <span data-i18n="en">Allow first launch (Terminal)</span>
+              <span data-i18n="ja">初回起動を許可（ターミナル）</span>
+              <button type="button" class="copy-btn" data-copy='xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"'>Copy</button>
+            </div>
+            <pre><code>xattr -dr com.apple.quarantine "/Applications/OmaHatch.app"</code></pre>
+          </div>
+
+          <div class="cmd-box">
+            <div class="cmd-head">
+              <span data-i18n="en">Verify DMG checksum (optional)</span>
+              <span data-i18n="ja">DMG のチェックサム検証（任意）</span>
+              <button type="button" class="copy-btn" data-copy="shasum -a 256 -c OmaHatch.dmg.sha256">Copy</button>
+            </div>
+            <pre><code>shasum -a 256 -c OmaHatch.dmg.sha256</code></pre>
+          </div>
+
+          <div class="cmd-box">
+            <div class="cmd-head">
+              <span data-i18n="en">Run Linux commands from macOS Terminal</span>
+              <span data-i18n="ja">macOS ターミナルから Linux コマンドを実行</span>
+              <button type="button" class="copy-btn" data-copy="underlay">Copy</button>
+            </div>
+            <pre><code>underlay                  # login shell in Omarchy
+underlay make -j8         # run a command in Linux</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">05 // CHORDS</div>
+          <h2>
+            <span data-i18n="en">Host shortcuts that stay with OmaHatch</span>
+            <span data-i18n="ja">OmaHatch 側で予約されたショートカット</span>
+          </h2>
+        </div>
+      </div>
+
+      <div class="keys-grid">
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Switch back to macOS</span>
+          <span class="key-desc" data-i18n="ja">macOS へ切り替え</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>H</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Toggle window / full screen</span>
+          <span class="key-desc" data-i18n="ja">ウィンドウ / フルスクリーン切替</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>W</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Open OmaHatch settings</span>
+          <span class="key-desc" data-i18n="ja">OmaHatch 設定を開く</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>,</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Suspend Linux &amp; return</span>
+          <span class="key-desc" data-i18n="ja">Linux をサスペンドして macOS へ</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>S</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Restart Linux</span>
+          <span class="key-desc" data-i18n="ja">Linux を再起動</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>R</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Shut down Linux &amp; quit</span>
+          <span class="key-desc" data-i18n="ja">Linux を終了してアプリを閉じる</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>Q</kbd></span>
+        </div>
+        <div class="key-item">
+          <span class="key-desc" data-i18n="en">Show / hide FPS overlay</span>
+          <span class="key-desc" data-i18n="ja">フレームレート表示の切替</span>
+          <span class="kbd-group"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>F</kbd></span>
+        </div>
+      </div>
+      <p class="keys-note">
+        <span data-i18n="en">Tip: Hold ⌃⌥⌘ at any time inside OmaHatch to display this cheat sheet on screen.</span>
+        <span data-i18n="ja">ヒント: OmaHatch 内で ⌃⌥⌘ を押し続けると、画面上にこのショートカット一覧が表示されます。</span>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="brand">
+          <img src="media/icon.png" alt="" width="24" height="24">
+          <span>OmaHatch</span>
+          <span class="brand-tag">GPL-3.0</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/crewzusa0905/OmaHatch">GitHub</a>
+          <a href="https://github.com/crewzusa0905/OmaHatch/releases">Releases</a>
+          <a href="https://github.com/crewzusa0905/OmaHatch/tree/main/docs">Docs</a>
+          <a href="https://github.com/seg6/underlay">Upstream Underlay</a>
+        </div>
+      </div>
+      <p class="disclaimer">
+        <span data-i18n="en">OmaHatch is an unofficial macOS port based on Underlay (GPL-3.0). It is not affiliated with Omarchy, Underlay, Arch Linux, Arch Linux ARM, or Apple.</span>
+        <span data-i18n="ja">OmaHatch は Underlay（GPL-3.0）をベースにした非公式の macOS 向けポートです。Omarchy、Underlay、Arch Linux、Arch Linux ARM、および Apple とは無関係の独立プロジェクトです。</span>
+      </p>
+    </div>
+  </footer>
+
+  <div id="live-status" class="sr-only" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var buttons = document.querySelectorAll('.lang-btn');
+      var live = document.getElementById('live-status');
+
+      function applyLang(lang) {
+        root.setAttribute('data-lang', lang);
+        root.setAttribute('lang', lang);
+        buttons.forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === lang ? 'true' : 'false');
+        });
+        try { localStorage.setItem('omahatch-lang', lang); } catch (e) {}
+      }
+
+      applyLang(root.getAttribute('data-lang') === 'ja' ? 'ja' : 'en');
+
+      buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          applyLang(b.getAttribute('data-set-lang'));
+        });
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy') ? resolve() : reject();
+          } catch (err) {
+            reject(err);
+          } finally {
+            document.body.removeChild(ta);
+          }
+        });
+      }
+
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var text = btn.getAttribute('data-copy') || '';
+          copyText(text).then(function () {
+            var isJa = root.getAttribute('data-lang') === 'ja';
+            btn.textContent = isJa ? 'コピー済み' : 'Copied';
+            btn.classList.add('copied');
+            if (live) live.textContent = isJa ? 'コマンドをコピーしました' : 'Command copied to clipboard';
+            setTimeout(function () {
+              btn.textContent = 'Copy';
+              btn.classList.remove('copied');
+            }, 1800);
+          }).catch(function () {});
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
