@@ -73,7 +73,7 @@ host and guest components.
 
 ## Installation
 
-1. Download `OmaHatch.dmg` from [GitHub Releases](https://github.com/crewzusa0905/underlay/releases)
+1. Download `OmaHatch.dmg` from [GitHub Releases](https://github.com/crewzusa0905/OmaHatch/releases)
    (or build it from source using the instructions below).
 2. Open the image and drag **OmaHatch** to the Applications folder.
 3. macOS blocks the first launch of an ad-hoc signed app. Allow it with:
